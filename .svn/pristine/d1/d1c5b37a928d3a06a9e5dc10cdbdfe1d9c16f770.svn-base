@@ -1,0 +1,12 @@
+package com.tiongnam.coredms.repository;
+
+import javax.transaction.Transactional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.tiongnam.coredms.db.DocumentCollection;
+
+@Transactional
+public interface DocumentCollectionRepo extends JpaRepository<DocumentCollection, Long>{
+
+}

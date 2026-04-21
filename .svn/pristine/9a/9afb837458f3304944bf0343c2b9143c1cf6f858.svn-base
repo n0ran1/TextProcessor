@@ -1,0 +1,101 @@
+package com.tiongnam.coredms.util;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import com.xerox.docushare.DSAuthenticationException;
+import com.xerox.docushare.DSException;
+import com.xerox.docushare.DSFactory;
+import com.xerox.docushare.DSInvalidLicenseException;
+import com.xerox.docushare.DSServer;
+import com.xerox.docushare.DSSession;
+
+@Service
+public class Session {
+
+	@Value("${tn.dms.url}")
+	private String ipAddress;
+
+	@Value("${tn.dms.domain}")
+	private String domain;
+
+	@Value("${tn.dms.username}")
+	private String us;
+
+	@Value("${tn.dms.password}")
+	private String pwd;
+
+	Logger log = LoggerFactory.getLogger(this.getClass());
+
+	public DSServer startServer(String IPAddress) {
+
+		DSServer server = null;
+
+		// IPAddress = "10.2.4.6";
+		try {
+			server = DSFactory.createServer(IPAddress);
+
+			log.debug("Start server");
+		} catch (DSInvalidLicenseException e) {
+			// TODO Auto-generated catch block
+			log.error("Error occurred during starting server at startServer with error " + e, e);
+		} catch (DSException e) {
+			// TODO Auto-generated catch block
+			log.error("Error occurred during starting server at startServer with error " + e, e);
+		}
+
+		return server;
+	}
+
+	public DSSession startSession() {
+
+		DSServer server = null;
+		server = startServer(ipAddress);
+
+		DSSession ds = null;
+		if (server != null) {
+
+			try {
+				ds = server.createSession(domain, us, pwd);
+
+			} catch (DSAuthenticationException e) {
+
+				log.error("Error occurred during creating session with error " + e, e);
+
+			} catch (DSInvalidLicenseException e) {
+
+				log.error("Error occurred during creating session with error " + e, e);
+
+			} catch (DSException e) {
+
+				log.error("Error occurred during creating session with error " + e, e);
+
+			} // DocuShare is not production
+
+		} else {
+			log.warn("Server is null");
+
+		}
+
+		return ds;
+	}
+
+	public void endSession(DSSession session) {
+
+		try {
+
+			session.close();
+			log.debug("End session.");
+
+		} catch (DSException e) {
+
+			e.printStackTrace();
+			log.error("Error occurred during end session with error " + e, e);
+
+		}
+
+	}
+
+}

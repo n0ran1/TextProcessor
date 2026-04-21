@@ -1,0 +1,190 @@
+package com.tiongnam.coredms.search;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
+
+import org.apache.commons.lang.time.DateUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import com.tiongnam.coredms.entity.Document;
+import com.xerox.docushare.object.DSDocument;
+
+@Component
+public class FilterByDate {
+
+	final public static String ON = "isOn";
+	final public static String AFTER = "isAfter";
+	final public static String BEFORE = "isBefore";
+	final public static String BETWEEN = "isBetween";
+
+	Logger log = LoggerFactory.getLogger(this.getClass());
+
+	@Deprecated
+	public List<Document> getFilterDocsDeee(DSDocument[] doc, String dateRangeType, int[] dateOne, int[] dateTwo) {
+		// TODO Auto-generated method stub
+
+		List<Document> obj = null;
+		Date date = getDateFormat(dateOne);
+		Date date2 = getDateFormat(dateTwo);
+
+		if (doc.length == 0) {
+			obj = new ArrayList<Document>();
+			return obj;
+		}
+
+		if (isDateFormatPassed(dateRangeType, date, date2)) {
+			log.debug("Filter Doc that " + dateRangeType + " " + date + "&" + date2);
+			int count = 0;
+			int len = doc.length;
+			int i = 0;
+			obj = new ArrayList<Document>();
+			while (i != len) {
+
+				try {
+					if (isDocDatePassed(dateRangeType, date, date2, doc[i].getCreateDate())) {
+
+						obj.add(count, new Document(doc[i].getHandle().toLongString(), doc[i].getTitle(),
+								doc[i].getContentType(), doc[i].getCreateDate(), doc[i].getOriginalFileName()));
+
+						log.debug(">>doc: " + (count + 1) + " title: " + doc[i].getTitle() + " handle: "
+								+ doc[i].getHandle().toLongString() + " contentType: " + doc[i].getContentType()
+								+ " createdDT: " + doc[i].getCreateDate());
+
+						count++;
+
+					}
+				} catch (Exception e) {
+					// TODO Auto-generated catch block
+					log.error("Error occured during isDocDatePassed with error " + e, e);
+				}
+
+				i++;
+
+			}
+
+		}
+
+		log.debug("End filter.");
+		return obj;
+	}
+
+	public Date getDateFormat(int[] date) {
+		Date dt = null;
+
+		if (date != null) {
+			Calendar cal = Calendar.getInstance();
+			cal.set(Calendar.YEAR, date[2]);
+			cal.set(Calendar.MONTH, date[1] - 1);
+			cal.set(Calendar.DAY_OF_MONTH, date[0]);
+
+			dt = cal.getTime();
+		}
+
+		return dt;
+
+	}
+
+	public boolean isDateFormatPassed(String dateRangeType, Date date, Date date2) {
+		// TODO Auto-generated method stub
+
+		boolean result = false;
+		switch (dateRangeType) {
+
+		case ON:
+		case AFTER:
+		case BEFORE:
+
+			if (date != null && date2 == null)
+				result = true;
+
+			else
+				log.warn(">>Can't assign date " + date + " & " + date2 + " to date range type " + dateRangeType);
+			break;
+
+		case BETWEEN:
+
+			if (date != null && date2 != null)
+				result = true;
+			else
+				log.warn(">>Can't assign date" + date + " " + date2 + " to date range type " + dateRangeType);
+
+			break;
+		default: // null
+
+			if (date == null && date2 == null)
+				result = true;
+			else
+				log.warn(">>Invalid date range type : " + dateRangeType);
+
+		}
+		return result;
+
+	}
+
+	private boolean isDocDatePassed(String dateRangeType, Date date, Date date2, Date docDate) {
+		// TODO Auto-generated method stub
+		boolean result = false;
+
+//		if (DateUtils.isSameDay(docDate, date)) {
+//		    // it's same
+//		} else if (date.before(date2)) {
+//		   // it's before
+//		} else {
+//		   // it's after
+//		}
+
+		switch (dateRangeType) {
+
+		case ON:
+
+			if (DateUtils.isSameDay(docDate, date))
+				result = true;
+			break;
+
+		case AFTER:
+
+			if (docDate.after(date))
+				result = true;
+			break;
+
+		case BEFORE:
+
+//			Calendar calendar = Calendar.getInstance();
+//			calendar.setTime(date);
+//			calendar.add(Calendar.DATE, -1);
+//			Date dminus1 = calendar.getTime();
+
+			if (docDate.before(date))
+				result = true;
+			break;
+
+		case BETWEEN:
+
+			Calendar calendar = Calendar.getInstance();
+			calendar.setTime(date);
+			calendar.add(Calendar.DATE, -1);
+			Date dminus1 = calendar.getTime();
+
+			Calendar calendar2 = Calendar.getInstance();
+			calendar2.setTime(date2);
+			calendar2.add(Calendar.DATE, +1);
+			Date dminus12 = calendar2.getTime();
+
+			if (docDate.after(dminus1) && docDate.before(dminus12))
+				result = true;
+			break;
+
+		default: // null
+
+			log.warn("Invalid date range : " + dateRangeType);
+
+		}
+
+		return result;
+	}
+
+}

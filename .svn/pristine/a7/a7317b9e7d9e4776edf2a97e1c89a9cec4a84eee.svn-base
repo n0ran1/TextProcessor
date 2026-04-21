@@ -1,0 +1,296 @@
+package com.tiongnam.coredms.service;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import com.tiongnam.coredms.db.PodScanned;
+import com.tiongnam.coredms.entity.SearchPodScannedRequest;
+import com.tiongnam.coredms.entity.SearchPodScannedRespond;
+import com.tiongnam.coredms.repository.PodScannedRepo;
+import com.tiongnam.msg.TNMsg;
+import com.tiongnam.msg.util.MsgUtil;
+
+@Service
+public class PodScannedService {
+
+	Logger log = LoggerFactory.getLogger(this.getClass());
+
+	@Autowired
+	private PodScannedRepo podScannedRepo;
+
+	@Value("${spring.application.name}")
+	private String sourceapp;
+
+	@Value("${search.hits.limit}")
+	private int limit;
+
+	public SearchPodScannedRespond getListByCustomerCodeAndDate(TNMsg tnmsg) {
+
+		Pageable limitRes = new PageRequest(0, limit + 1);
+
+		SearchPodScannedRequest searchPodScannedRequest = MsgUtil.jsonStringToObj(tnmsg.getBody().getPayload(),
+				SearchPodScannedRequest.class);
+
+		List<PodScanned> res = new ArrayList<>();
+
+		if (searchPodScannedRequest.getDate1() == null && searchPodScannedRequest.getDate2() != null)
+			res = podScannedRepo.findByCustomerCodeAndUploadDateLessThanEqualOrderByUploadDateAsc(
+					searchPodScannedRequest.getCustomerCode(), addDays(searchPodScannedRequest.getDate2(), 1),
+					limitRes);
+
+		else if (searchPodScannedRequest.getDate1() != null && searchPodScannedRequest.getDate2() == null)
+			res = podScannedRepo.findByCustomerCodeAndUploadDateGreaterThanEqualOrderByUploadDateAsc(
+					searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getDate1(), limitRes);
+
+		else if (searchPodScannedRequest.getDate1() == null && searchPodScannedRequest.getDate2() == null)
+			res = podScannedRepo.findByCustomerCodeOrderByUploadDateAsc(searchPodScannedRequest.getCustomerCode(),
+					limitRes);
+
+		else if (!searchPodScannedRequest.getDate1().equals(searchPodScannedRequest.getDate2()))
+			res = podScannedRepo.findByCustomerCodeAndUploadDateBetweenOrderByUploadDateAsc(
+					searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getDate1(),
+					addDays(searchPodScannedRequest.getDate2(), 1), limitRes);
+
+		else if (searchPodScannedRequest.getDate1().equals(searchPodScannedRequest.getDate2()))
+			res = podScannedRepo.findByCustomerCodeAndUploadDateBetweenOrderByUploadDateAsc(
+					searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getDate1(),
+					addDays(searchPodScannedRequest.getDate1(), 1), limitRes);
+
+		SearchPodScannedRespond result = new SearchPodScannedRespond();
+
+		if (res != null & res.size() > limit) {
+			res.remove(res.size() - 1);
+			result.setDocListOverLimit(true);
+		} else
+			result.setDocListOverLimit(false);
+
+		result.setPodScannedList(res);
+		return result;
+
+	}
+
+	private static Date addDays(Date date, int days) {
+		Calendar cal = Calendar.getInstance();
+		cal.setTime(date);
+		cal.add(Calendar.DATE, days); // minus number would decrement the days
+		return cal.getTime();
+	}
+
+	public SearchPodScannedRespond filterList(TNMsg tnMsg) {
+
+		SearchPodScannedRequest searchPodScannedRequest = MsgUtil.jsonStringToObj(tnMsg.getBody().getPayload(),
+				SearchPodScannedRequest.class);
+
+		List<PodScanned> podList = new ArrayList<>();
+
+		if (searchPodScannedRequest.getWord() != null)
+			podList = getPodList(searchPodScannedRequest);
+
+		else
+			return getListByCustomerCodeAndDate(tnMsg);
+
+		SearchPodScannedRespond result = new SearchPodScannedRespond();
+
+		if (podList != null & podList.size() > limit) {
+			podList.remove(podList.size() - 1);
+			result.setDocListOverLimit(true);
+		} else
+			result.setDocListOverLimit(false);
+
+		result.setPodScannedList(podList);
+		return result;
+
+	}
+
+	private List<PodScanned> getPodList(SearchPodScannedRequest searchPodScannedRequest) {
+
+		List<PodScanned> res = new ArrayList<>();
+		if (searchPodScannedRequest.getAttribute().equals("Any"))
+			res = getPodListFilterByPoNoDoNoCustomerDoNo(searchPodScannedRequest);
+
+		else if (searchPodScannedRequest.getAttribute().equals("poNo"))
+			res = getPodListFilterByPoNo(searchPodScannedRequest);
+
+		else if (searchPodScannedRequest.getAttribute().equals("customerDoNo"))
+			res = getPodListFilterByCustomerDoNo(searchPodScannedRequest);
+
+		else if (searchPodScannedRequest.getAttribute().equals("doNo"))
+			res = getPodListFilterByDoNo(searchPodScannedRequest);
+
+		return res;
+	}
+
+	private List<PodScanned> getPodListFilterByCustomerDoNo(SearchPodScannedRequest searchPodScannedRequest) {
+
+		Pageable limitRes = new PageRequest(0, limit + 1);
+
+		List<PodScanned> res = new ArrayList<>();
+		if (searchPodScannedRequest.getDate1() == null && searchPodScannedRequest.getDate2() != null)
+			res = podScannedRepo
+					.findByCustomerCodeAndCustomerDoNoContainsIgnoreCaseAndUploadDateLessThanEqualOrderByUploadDateAsc(
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+							addDays(searchPodScannedRequest.getDate2(), 1), limitRes);
+
+		else if (searchPodScannedRequest.getDate1() != null && searchPodScannedRequest.getDate2() == null)
+			res = podScannedRepo
+					.findByCustomerCodeAndCustomerDoNoContainsIgnoreCaseAndUploadDateGreaterThanEqualOrderByUploadDateAsc(
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+							searchPodScannedRequest.getDate1(), limitRes);
+
+		else if (searchPodScannedRequest.getDate1() == null && searchPodScannedRequest.getDate2() == null)
+			res = podScannedRepo.findByCustomerCodeAndCustomerDoNoContainsIgnoreCaseOrderByUploadDateAsc(
+					searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(), limitRes);
+
+		else if (!searchPodScannedRequest.getDate1().equals(searchPodScannedRequest.getDate2()))
+			res = podScannedRepo
+					.findByCustomerCodeAndCustomerDoNoContainsIgnoreCaseAndUploadDateBetweenOrderByUploadDateAsc(
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+							searchPodScannedRequest.getDate1(), addDays(searchPodScannedRequest.getDate2(), 1),
+							limitRes);
+
+		else if (searchPodScannedRequest.getDate1().equals(searchPodScannedRequest.getDate2()))
+			res = podScannedRepo
+					.findByCustomerCodeAndCustomerDoNoContainsIgnoreCaseAndUploadDateBetweenOrderByUploadDateAsc(
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+							searchPodScannedRequest.getDate1(), addDays(searchPodScannedRequest.getDate1(), 1),
+							limitRes);
+
+		return res;
+	}
+
+	private List<PodScanned> getPodListFilterByPoNo(SearchPodScannedRequest searchPodScannedRequest) {
+
+		Pageable limitRes = new PageRequest(0, limit + 1);
+
+		List<PodScanned> res = new ArrayList<>();
+		if (searchPodScannedRequest.getDate1() == null && searchPodScannedRequest.getDate2() != null)
+			res = podScannedRepo
+					.findByCustomerCodeAndPoNoContainsIgnoreCaseAndUploadDateLessThanEqualOrderByUploadDateAsc(
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+							addDays(searchPodScannedRequest.getDate2(), 1), limitRes);
+
+		else if (searchPodScannedRequest.getDate1() != null && searchPodScannedRequest.getDate2() == null)
+			res = podScannedRepo
+					.findByCustomerCodeAndPoNoContainsIgnoreCaseAndUploadDateGreaterThanEqualOrderByUploadDateAsc(
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+							searchPodScannedRequest.getDate1(), limitRes);
+
+		else if (searchPodScannedRequest.getDate1() == null && searchPodScannedRequest.getDate2() == null)
+			res = podScannedRepo.findByCustomerCodeAndPoNoContainsIgnoreCaseOrderByUploadDateAsc(
+					searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(), limitRes);
+
+		else if (!searchPodScannedRequest.getDate1().equals(searchPodScannedRequest.getDate2()))
+			res = podScannedRepo.findByCustomerCodeAndPoNoContainsIgnoreCaseAndUploadDateBetweenOrderByUploadDateAsc(
+					searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+					searchPodScannedRequest.getDate1(), addDays(searchPodScannedRequest.getDate2(), 1), limitRes);
+
+		else if (searchPodScannedRequest.getDate1().equals(searchPodScannedRequest.getDate2()))
+			res = podScannedRepo.findByCustomerCodeAndPoNoContainsIgnoreCaseAndUploadDateBetweenOrderByUploadDateAsc(
+					searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+					searchPodScannedRequest.getDate1(), addDays(searchPodScannedRequest.getDate1(), 1), limitRes);
+		return res;
+	}
+
+	private List<PodScanned> getPodListFilterByDoNo(SearchPodScannedRequest searchPodScannedRequest) {
+
+		Pageable limitRes = new PageRequest(0, limit + 1);
+
+		List<PodScanned> res = new ArrayList<>();
+		if (searchPodScannedRequest.getDate1() == null && searchPodScannedRequest.getDate2() != null)
+			res = podScannedRepo
+					.findByCustomerCodeAndDoNoContainsIgnoreCaseAndUploadDateLessThanEqualOrderByUploadDateAsc(
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+							addDays(searchPodScannedRequest.getDate2(), 1), limitRes);
+
+		else if (searchPodScannedRequest.getDate1() != null && searchPodScannedRequest.getDate2() == null)
+			res = podScannedRepo
+					.findByCustomerCodeAndDoNoContainsIgnoreCaseAndUploadDateGreaterThanEqualOrderByUploadDateAsc(
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+							searchPodScannedRequest.getDate1(), limitRes);
+
+		else if (searchPodScannedRequest.getDate1() == null && searchPodScannedRequest.getDate2() == null)
+			res = podScannedRepo.findByCustomerCodeAndPoNoContainsIgnoreCaseOrderByUploadDateAsc(
+					searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(), limitRes);
+
+		else if (!searchPodScannedRequest.getDate1().equals(searchPodScannedRequest.getDate2()))
+			res = podScannedRepo.findByCustomerCodeAndDoNoContainsIgnoreCaseAndUploadDateBetweenOrderByUploadDateAsc(
+					searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+					searchPodScannedRequest.getDate1(), addDays(searchPodScannedRequest.getDate2(), 1), limitRes);
+
+		else if (searchPodScannedRequest.getDate1().equals(searchPodScannedRequest.getDate2()))
+			res = podScannedRepo.findByCustomerCodeAndDoNoContainsIgnoreCaseAndUploadDateBetweenOrderByUploadDateAsc(
+					searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+					searchPodScannedRequest.getDate1(), addDays(searchPodScannedRequest.getDate1(), 1), limitRes);
+		return res;
+	}
+
+	private List<PodScanned> getPodListFilterByPoNoDoNoCustomerDoNo(SearchPodScannedRequest searchPodScannedRequest) {
+
+		Pageable limitRes = new PageRequest(0, limit + 1);
+
+		List<PodScanned> res = new ArrayList<>();
+
+		if (searchPodScannedRequest.getDate1() == null && searchPodScannedRequest.getDate2() != null) {
+
+			Date dt = addDays(searchPodScannedRequest.getDate2(), 1);
+			res = podScannedRepo
+					.findByCustomerCodeAndUploadDateLessThanEqualAndPoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateLessThanEqualAndDoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateLessThanEqualAndCustomerDoNoContainsIgnoreCaseOrderByUploadDateAsc(
+							searchPodScannedRequest.getCustomerCode(), dt, searchPodScannedRequest.getWord(),
+							searchPodScannedRequest.getCustomerCode(), dt, searchPodScannedRequest.getWord(),
+							searchPodScannedRequest.getCustomerCode(), dt, searchPodScannedRequest.getWord(), limitRes);
+		}
+
+		else if (searchPodScannedRequest.getDate1() != null && searchPodScannedRequest.getDate2() == null)
+			res = podScannedRepo
+					.findByCustomerCodeAndUploadDateGreaterThanEqualAndPoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateGreaterThanEqualAndDoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateGreaterThanEqualAndCustomerDoNoContainsIgnoreCaseOrderByUploadDateAsc(
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getDate1(),
+							searchPodScannedRequest.getWord(), searchPodScannedRequest.getCustomerCode(),
+							searchPodScannedRequest.getDate1(), searchPodScannedRequest.getWord(),
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getDate1(),
+							searchPodScannedRequest.getWord(), limitRes);
+
+		else if (searchPodScannedRequest.getDate1() == null && searchPodScannedRequest.getDate2() == null)
+			res = podScannedRepo
+					.findByCustomerCodeAndPoNoContainsIgnoreCaseOrCustomerCodeAndDoNoContainsIgnoreCaseOrCustomerCodeAndCustomerDoNoContainsIgnoreCaseOrderByUploadDateAsc(
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(),
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getWord(), limitRes);
+
+		else if (!searchPodScannedRequest.getDate1().equals(searchPodScannedRequest.getDate2())) {
+
+			Date dt = addDays(searchPodScannedRequest.getDate2(), 1);
+			res = podScannedRepo
+					.findByCustomerCodeAndUploadDateBetweenAndPoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateBetweenAndDoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateBetweenAndCustomerDoNoContainsIgnoreCaseOrderByUploadDateAsc(
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getDate1(), dt,
+							searchPodScannedRequest.getWord(), searchPodScannedRequest.getCustomerCode(),
+							searchPodScannedRequest.getDate1(), dt, searchPodScannedRequest.getWord(),
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getDate1(), dt,
+							searchPodScannedRequest.getWord(), limitRes);
+
+		}
+
+		else if (searchPodScannedRequest.getDate1().equals(searchPodScannedRequest.getDate2())) {
+
+			Date dt = addDays(searchPodScannedRequest.getDate1(), 1);
+			res = podScannedRepo
+					.findByCustomerCodeAndUploadDateBetweenAndPoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateBetweenAndDoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateBetweenAndCustomerDoNoContainsIgnoreCaseOrderByUploadDateAsc(
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getDate1(), dt,
+							searchPodScannedRequest.getWord(), searchPodScannedRequest.getCustomerCode(),
+							searchPodScannedRequest.getDate1(), dt, searchPodScannedRequest.getWord(),
+							searchPodScannedRequest.getCustomerCode(), searchPodScannedRequest.getDate1(), dt,
+							searchPodScannedRequest.getWord(), limitRes);
+		}
+		return res;
+	}
+
+}

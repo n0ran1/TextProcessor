@@ -1,0 +1,68 @@
+package com.tiongnam.vehicleservice.model;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class ImageAssignment {
+
+	private String filepath;
+	
+	private String documentId;
+
+	private String driverCode;
+	
+	private String driverName;
+	
+	private String collectionId;
+	
+	private List<String> filesPath  = new ArrayList<String>(); 
+	
+	public String getFilepath() {
+		return filepath;
+	}
+
+	public void setFilepath(String filepath) {
+		this.filepath = filepath;
+	}
+	
+	public String getDocumentId() {
+		return documentId;
+	}
+
+	public void setDocumentId(String documentId) {
+		this.documentId = documentId;
+	}
+
+	public String getDriverCode() {
+		return driverCode;
+	}
+
+	public void setDriverCode(String driverCode) {
+		this.driverCode = driverCode;
+	}
+
+	public String getDriverName() {
+		return driverName;
+	}
+
+	public void setDriverName(String driverName) {
+		this.driverName = driverName;
+	}
+
+	public String getCollectionId() {
+		return collectionId;
+	}
+
+	public void setCollectionId(String collectionId) {
+		this.collectionId = collectionId;
+	}
+
+	public List<String> getFilesPath() {
+		return filesPath;
+	}
+
+	public void setFilesPath(List<String> filesPath) {
+		this.filesPath = filesPath;
+	}
+		
+}

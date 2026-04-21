@@ -1,0 +1,69 @@
+package com.tiongnam.coredms.entity;
+
+import java.util.Date;
+
+import com.tiongnam.coredms.db.DocumentCollection;
+
+public class TeaDocument {
+
+	
+	private final String title;
+	private final String contentType;
+	private final Date createdDate;
+	private final String originalFileName;
+	private final String collectionHandle;
+	private final String warehouseCode;
+	private final String docHandle;
+
+	public TeaDocument() {
+		this.warehouseCode = "";
+		this.collectionHandle = "";
+		this.docHandle = "";
+		this.title = "";
+		this.contentType = "";
+		this.createdDate = null;
+		this.originalFileName = "";
+
+	}
+
+	public TeaDocument(Document doc, DocumentCollection prop) {
+		this.warehouseCode = prop.getWarehouseCode();
+		this.collectionHandle = prop.getCollectionHandle();
+		this.docHandle = doc.getHandle();
+		this.title = doc.getTitle();
+		this.contentType = doc.getContentType();
+		this.createdDate = doc.getCreatedDate();
+		this.originalFileName = doc.getOriginalFileName();
+
+	}
+
+	public String getTitle() {
+		return title;
+	}
+
+	public String getContentType() {
+		return contentType;
+	}
+
+	public Date getCreatedDate() {
+		return createdDate;
+	}
+
+	public String getOriginalFileName() {
+		return originalFileName;
+	}
+
+	public String getCollectionHandle() {
+		return collectionHandle;
+	}
+
+	public String getWarehouseCode() {
+		return warehouseCode;
+	}
+
+	public String getDocHandle() {
+		return docHandle;
+	}
+
+	
+}

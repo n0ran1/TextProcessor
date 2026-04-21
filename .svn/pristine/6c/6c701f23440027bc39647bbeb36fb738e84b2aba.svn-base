@@ -1,0 +1,79 @@
+package com.tiongnam.coredms.repository;
+
+import java.util.Date;
+import java.util.List;
+
+import javax.transaction.Transactional;
+
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.tiongnam.coredms.db.PodScanned;
+
+@Transactional
+public interface PodScannedRepo extends JpaRepository<PodScanned, Long> {
+
+	List<PodScanned> findByDoNo(String dono);
+	PodScanned findByDocushareDocumentId(String handle);
+
+	List<PodScanned> findByCustomerCodeOrderByUploadDateAsc(String customerCode, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndUploadDateLessThanEqualOrderByUploadDateAsc(String customerCode, Date addDays,
+			Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndUploadDateGreaterThanEqualOrderByUploadDateAsc(String customerCode,
+			Date date1, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndUploadDateBetweenOrderByUploadDateAsc(String customerCode, Date date1,
+			Date addDays, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndCustomerDoNoContainsIgnoreCaseAndUploadDateLessThanEqualOrderByUploadDateAsc(
+			String customerCode, String word, Date addDays, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndCustomerDoNoContainsIgnoreCaseAndUploadDateGreaterThanEqualOrderByUploadDateAsc(
+			String customerCode, String word, Date date1, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndCustomerDoNoContainsIgnoreCaseOrderByUploadDateAsc(String customerCode,
+			String word, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndCustomerDoNoContainsIgnoreCaseAndUploadDateBetweenOrderByUploadDateAsc(
+			String customerCode, String word, Date date1, Date addDays, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndPoNoContainsIgnoreCaseAndUploadDateLessThanEqualOrderByUploadDateAsc(
+			String customerCode, String word, Date addDays, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndPoNoContainsIgnoreCaseAndUploadDateGreaterThanEqualOrderByUploadDateAsc(
+			String customerCode, String word, Date date1, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndPoNoContainsIgnoreCaseOrderByUploadDateAsc(String customerCode, String word,
+			Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndPoNoContainsIgnoreCaseAndUploadDateBetweenOrderByUploadDateAsc(
+			String customerCode, String word, Date date1, Date addDays, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndDoNoContainsIgnoreCaseAndUploadDateLessThanEqualOrderByUploadDateAsc(
+			String customerCode, String word, Date addDays, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndDoNoContainsIgnoreCaseAndUploadDateGreaterThanEqualOrderByUploadDateAsc(
+			String customerCode, String word, Date date1, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndDoNoContainsIgnoreCaseAndUploadDateBetweenOrderByUploadDateAsc(
+			String customerCode, String word, Date date1, Date addDays, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndUploadDateLessThanEqualAndPoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateLessThanEqualAndDoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateLessThanEqualAndCustomerDoNoContainsIgnoreCaseOrderByUploadDateAsc(
+			String customerCode, Date dt, String word, String customerCode2, Date dt2, String word2,
+			String customerCode3, Date dt3, String word3, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndUploadDateGreaterThanEqualAndPoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateGreaterThanEqualAndDoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateGreaterThanEqualAndCustomerDoNoContainsIgnoreCaseOrderByUploadDateAsc(
+			String customerCode, Date date1, String word, String customerCode2, Date date12, String word2,
+			String customerCode3, Date date13, String word3, Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndPoNoContainsIgnoreCaseOrCustomerCodeAndDoNoContainsIgnoreCaseOrCustomerCodeAndCustomerDoNoContainsIgnoreCaseOrderByUploadDateAsc(
+			String customerCode, String word, String customerCode2, String word2, String customerCode3, String word3,
+			Pageable pageable);
+
+	List<PodScanned> findByCustomerCodeAndUploadDateBetweenAndPoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateBetweenAndDoNoContainsIgnoreCaseOrCustomerCodeAndUploadDateBetweenAndCustomerDoNoContainsIgnoreCaseOrderByUploadDateAsc(
+			String customerCode, Date date1, Date dt, String word, String customerCode2, Date date12, Date dt2,
+			String word2, String customerCode3, Date date13, Date dt3, String word3, Pageable pageable);
+
+}

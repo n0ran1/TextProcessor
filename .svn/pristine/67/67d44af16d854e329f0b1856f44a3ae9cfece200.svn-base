@@ -1,0 +1,157 @@
+package com.tiongnam.coredms.service;
+
+import java.io.BufferedOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+
+import org.apache.tomcat.util.codec.binary.Base64;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import com.tiongnam.coredms.util.Session;
+import com.tiongnam.msg.TNMsg;
+import com.tiongnam.msg.util.MsgUtil;
+import com.xerox.docushare.DSContentElement;
+import com.xerox.docushare.DSResultItem;
+import com.xerox.docushare.DSResultIterator;
+import com.xerox.docushare.DSSelectSet;
+import com.xerox.docushare.DSSession;
+import com.xerox.docushare.object.DSDocument;
+import com.xerox.docushare.query.DSCollectionScope;
+import com.xerox.docushare.query.DSQuery;
+import com.xerox.docushare.query.DSQueryExp;
+import com.xerox.docushare.query.DSSortSpec;
+
+@Service
+public class GetByteService {
+
+	Logger log = LoggerFactory.getLogger(this.getClass());
+	
+	@Autowired
+	Session cs;
+	
+	@Value("${spring.application.name}")
+	private String sourceapp;
+
+	public TNMsg getDocByte(TNMsg tnmsg) {
+
+		TNMsg tn = null;
+
+		String source = tnmsg.getHeader().getSource().toString();
+
+		String handle = tnmsg.getBody().getPayload().toString();
+
+		log.debug(">>" + source + " /getdocbyte for " + handle);
+
+		DSSession session = cs.startSession();
+
+		byte[] bytes = documentToByte(handle, session);
+
+		String res = Base64.encodeBase64String(bytes);
+		// byte[] backToBytes = Base64.decodeBase64(base64String);
+
+		tn = MsgUtil.genAck(sourceapp, tnmsg);
+
+		if (res == null) {
+			tn.getHeader().setStatus(TNMsg.ST_ERROR);
+		} else {
+			tn.addBody();
+			tn.getBody().setPayload(res);
+		}
+
+		cs.endSession(session);
+		return tn;
+
+	}
+
+	private byte[] documentToByte(String docHandle, DSSession session) {
+
+		try {
+
+			int offset = 1; // --- for pagination. starts from 1
+			int maxresult = 1000; // --- max result per page
+
+			// 10259905
+			DSQueryExp queryExp = DSQuery.contains(docHandle); // --- value to search
+			DSSelectSet selectSet = new DSSelectSet(new String[] { "title" }); // --- search result to return. null for
+																				// all.
+			DSCollectionScope collection = null; // new DSCollectionScope(new DSHandle []{new
+													// DSHandle("Collection-26")}, true); //--- null to search all
+													// collections
+			String[] scope = { DSDocument.classname }; // --- type of entities to search on. null to search all types
+			DSSortSpec[] sorting = { new DSSortSpec("title", DSSortSpec.DESCENDING) }; // --- null for no sorting
+			DSQuery query = new DSQuery(queryExp, selectSet, collection, scope, sorting); // --- construct query
+
+			DSResultIterator ri = session.search(query, offset, maxresult); // --- execute search
+			DSResultItem result = null;
+
+			if (ri.getTotalCount() == 0) {
+
+				log.debug(">> No match found");
+			} else if (ri.getTotalCount() > 1) {
+
+				log.warn(">> There are multiple doc holds the same ID. Please input more specific ID.");
+			} else {
+				int count = 0;
+				long totalbytes = 0;
+				ByteArrayOutputStream baos = new ByteArrayOutputStream();
+
+				while (ri.hasNext()) {
+					count++;
+					result = ri.nextObject();
+					DSDocument doc = (DSDocument) result.getObject();
+					log.debug(">> Found doc! ---> doc: " + count + " title: " + doc.getTitle() + " handle: "
+							+ doc.getHandle().toLongString() + " contentType: " + doc.getContentType() + " createdDT: "
+							+ doc.getCreateDate());
+
+					DSContentElement[] dc = doc.getContentElements();
+					for (int i = 0; i < dc.length; i++) {
+						dc[i].open();
+
+						totalbytes = totalbytes + dc[i].getContentLength();
+
+						byte[] pdfcontent = new byte[1024]; // --- 1k byte buffer
+
+						int len = 0;
+
+						String TEMP_FILE = dc[i].getPreferredFileName();
+
+						log.debug("TRY TO WRITE FILE TO " + TEMP_FILE);
+						
+						FileOutputStream fos = new FileOutputStream(TEMP_FILE);
+
+						BufferedOutputStream bos = new BufferedOutputStream(fos);
+						while ((len = dc[i].read(pdfcontent)) > 0) {
+
+							baos.write(pdfcontent);
+
+						}
+						bos.close();
+						fos.close();
+
+						File f = new File(TEMP_FILE);
+						f.delete();
+
+						log.debug("Success");
+
+						dc[i].close();
+
+					}
+				}
+
+				return baos.toByteArray();
+			}
+
+		} catch (Exception e) {
+			e.getCause();
+			log.error(">> Error occured in getting byte doc with error " + e, e);
+		}
+
+		return null;
+	}
+
+}

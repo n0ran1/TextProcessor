@@ -1,0 +1,188 @@
+package com.tiongnam.coredms.service;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.tiongnam.coredms.entity.Document;
+import com.tiongnam.coredms.entity.UploadRequest;
+import com.tiongnam.msg.TNMsg;
+import com.tiongnam.msg.util.MsgUtil;
+import com.xerox.docushare.DSClass;
+import com.xerox.docushare.DSContentElement;
+import com.xerox.docushare.DSFactory;
+import com.xerox.docushare.DSHandle;
+import com.xerox.docushare.DSObject;
+import com.xerox.docushare.DSServer;
+import com.xerox.docushare.DSSession;
+import com.xerox.docushare.FileContentElement;
+import com.xerox.docushare.object.DSCollection;
+import com.xerox.docushare.object.DSDocument;
+import com.xerox.docushare.object.DSRendition;
+import com.xerox.docushare.object.DSVersion;
+import com.xerox.docushare.property.DSLinkDesc;
+import com.xerox.docushare.property.DSProperties;
+
+@Service
+public class UploadService {
+
+	private Logger logger = LoggerFactory.getLogger(getClass());
+	DSServer dsserver = null;
+	DSSession session = null;
+
+	@Value("${tn.dms.username}")
+	String dmsuser;
+
+	@Value("${tn.dms.password}")
+	String dmspass;
+
+	@Value("${tn.dms.domain}")
+	String dmsdomain;
+
+	@Value("${tn.dms.url:10.2.5.110}")
+	String docushareIp;
+
+	@Value("${spring.application.name}")
+	private String sourceapp;
+
+	@Value("${server.ip:10.2.5.100}")
+	private String serverIp;
+
+	public Object uploadDocument(TNMsg tnmsg) {
+		UploadRequest ur = MsgUtil.jsonStringToObj(tnmsg.getBody().getPayload(), UploadRequest.class);
+		Document response = uploadToDocuShare(ur.getAbsolutePath(), ur.getFilename(), ur.getCollectionId(),
+				ur.getKeywords());
+		return MsgUtil.genAck(sourceapp, null, response);
+	}
+
+	public Document uploadToDocuShare(String filefullpath, String filename, String collectionId, String keywords) {
+		Document doc = null;
+		logger.debug("Start upload {} into docushare", filename);
+		// --- open session. this is production server credential. use with care
+		try {
+			if (dsserver == null) {
+				logger.debug("Docushare Ip : {}", docushareIp);
+//				System.setProperty("java.rmi.server.hostname", InetAddress.getLocalHost().getHostAddress());
+				dsserver = DSFactory.createServer(docushareIp, 1099);
+				logger.info("New DocuShare Server created");
+			}
+
+			if (session == null || session.isClosed()) {
+				session = dsserver.createSession(dmsdomain, dmsuser, dmspass);
+				logger.info("New DocuShare Session created for dmsuser: " + dmsuser + " dmsdomain: " + dmsdomain);
+			}
+
+			// --- title is filename to appear in docushare
+			String title = filename;
+
+			// --- mandatory 3x properties, DSDocument, DSVersion and DSRendition
+			DSClass docClass = session.getDSClass(DSDocument.classname);
+			DSProperties docProto = docClass.createPrototype();
+			docProto.setPropValue(DSObject.title, title);
+			docProto.setPropValue(DSDocument.author, "TEANET");
+			docProto.setPropValue(DSObject.keywords, keywords);
+
+			DSClass versionClass = session.getDSClass(DSVersion.classname);
+			DSProperties versionProto = versionClass.createPrototype();
+			versionProto.setPropValue(DSObject.title, title);
+			versionProto.setPropValue(DSVersion.revision_comments, "DMS Upload");
+
+			DSClass renditionClass = session.getDSClass(DSRendition.classname);
+			DSProperties renditionProto = renditionClass.createPrototype();
+			renditionProto.setPropValue("title", title);
+
+			String targetCollection = collectionId;
+
+			DSHandle collectionHandle = new DSHandle(targetCollection);
+
+			DSCollection collection = (DSCollection) session.getObject(collectionHandle);
+
+			FileContentElement ce = new FileContentElement(filefullpath, true); // --- set true to delete after upload
+
+			DSHandle newDocHandle = session.createDocument(docProto, versionProto, renditionProto,
+					new DSContentElement[] { ce }, null, DSLinkDesc.containment, collection,
+					session.getLoginPrincipal(), null);
+
+			// --- this is to double check that upload succeeded
+			DSDocument dsDoc = (DSDocument) session.getObject(newDocHandle);
+			doc = new Document(dsDoc);
+		} catch (Exception e) {
+			logger.error("Error in DocuShare upload with error: " + e, e);
+		}
+
+		return doc;
+	}
+
+	public List<Document> uploadMultipleDocument(MultipartFile[] files, String fileName, String collectionId,
+			String keywords) {
+		List<Document> result = new ArrayList<>();
+		logger.debug("fileName {}", fileName);
+		logger.debug("collectionId {}", collectionId);
+		String name = null;
+		String extension = null;
+		int counter = 0;
+		List<File> fileList = new ArrayList<>();
+		try {
+			List<String> filesPath = new ArrayList<>();
+			for (MultipartFile file : files) {
+				logger.debug("A file was found, {}", file.getName());
+				logger.debug("A file was found, {}", file.getOriginalFilename());
+				logger.debug("A file was found, {}", file.getContentType());
+				name = file.getOriginalFilename();
+				try {
+					String[] temp = file.getOriginalFilename().split("\\.(?=[^\\.]+$)");
+					name = temp[0] + "_" + counter;
+					extension = "." + temp[1];
+					logger.debug("Extension :{}", extension);
+				} catch (Exception e) {
+					logger.warn("Fail to get name and its extension, {}", e);
+				}
+
+				byte[] fileContent = file.getBytes();
+				Path tempFile = Files.createTempFile(name, extension);
+				logger.debug("Temporary file : {}", tempFile.getFileName());
+				logger.debug("Temporary file string : {}", tempFile.toString());
+				Files.write(tempFile, fileContent);
+				File f = new File(tempFile.toString());
+				try (OutputStream os = new FileOutputStream(f)) {
+					os.write(file.getBytes());
+					logger.debug("Write temporary file success");
+				} catch (Exception e) {
+					// TODO: handle exception
+					logger.error("Error while creating temporary file : {}", e);
+				}
+				filesPath.add(f.getAbsolutePath());
+				fileList.add(f);
+			}
+
+			if (extension != null) {
+				fileName = fileName + extension;
+				logger.debug(fileName);
+			}
+
+			for (int i = 0; i < filesPath.size(); i++) {
+				result.add(uploadToDocuShare(filesPath.get(i), fileName, collectionId, keywords));
+			}
+
+			for (File f : fileList) {
+				f.deleteOnExit();
+			}
+
+		} catch (Exception e) {
+			logger.error("Failed to uploadMultiplePhoto " + e);
+		}
+
+		return result;
+	}
+
+}

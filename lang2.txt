@@ -1,0 +1,656 @@
+Validation failed. Please check in grid for more details.
+Default Date Format
+User First Name
+PR copied successfully
+Limit To
+Reference Company Code
+Supplier Name
+Role Name
+Expense (JPY)
+User Full Name
+Supplier Part Id
+Requisitioner
+Is Ringi Approver
+PR with Partial Invoice cannot be cancelled.
+# of contractors
+CC CTR VP Appr
+Default Language
+Window From Date
+Depreciation Years
+Validity Date End
+Approval
+R&D Human Resource Outsourcing?
+Onit selection is required!
+Does this include a payment to a Government Official, Government Entity or State-Owned Enterprise?
+Onit Number
+Status
+JIG Tool
+Invalid!
+#
+Approval Date From
+Requestor Approve
+DEPARTMENT
+Inspection Code/ Goods Receipt
+Approval Target date is greater than today.
+PR No
+CC ACTAX E Appr
+Note
+Division Code
+Audit Trail
+Can Request
+Document is printed in date time format (Timezone) of
+Review input required for Asset Sub No
+Process Node
+Investment Detail
+Software Reviewer
+Menu Name
+Narration
+GROUP_REGION
+Please select Currency to proceed!
+System Approver
+This CPX was raised before.
+Role Id
+PIR Category
+Goods Receipt (GR)
+EMPLOYMENT_CLASSIFICATION_CODE
+Please fill in required field
+Records submitted for approval
+Proxy Purchase Company is required.
+Selected Proxy Cost Center does not match the selected Proxy GL Code
+Currency Used
+Budget
+Requestor
+Manufacturing Part
+R&D Human Resource Outsourcing
+Rejected Comment
+UNIT_CODE
+Only CapEx Authorization items with Approved status in CapEx Single Info can be selected. Please raise a new item in CapEx AuthorizationRequest.
+Date Time Format (Timezone)
+User Last Name
+Raised?
+Purchase Amount
+Capital Purchase
+Approver not found. Please check with PD/ ACD/ CSFD/ISD.
+Single quote, double quote, and curly bracket { } are not allowed.
+Year
+PR Line Item validation is required.
+Group Name
+Purchase Request Summary
+Review input required for Proxy Asset No
+Assign Name
+ASSIGNMENT_TYPE_CODE
+Asset Class
+Label Name
+The column Price Unit is missing
+Email
+Prolong CapEx Use
+Global Job Title Code
+PR Line Item is required. Please enter at least one line item.
+Proxy Company
+ must be 00000
+Company Code
+Attachment
+EMAIL
+Pre Requestor Type
+Approver Role
+Record was updated successfully
+Global Job Title
+Legal Related
+Item Note
+Min Global Job Grade
+Approver
+The column Manufacturer Part ID is missing
+Inco terms Destination
+Project Owner
+PR Notify Email
+USER_FULL_NAME
+Optional
+Customer Code
+Cloud Service Purchase?
+Bill Receiver
+Proxy Cost Center
+Asset No
+DS Number
+Role
+Review input required for Goods Receipt
+EMPLOYEE_TYPE
+Storage
+Only non S4 PR can copy to existing PR Form. Please ensure that you select non S4 Company from the Header Information and attempt the action again.
+Proposal Detail
+Pre-Requisite Global Unit
+Icon
+Department Code
+Is Delta Upload
+Form reset successfully
+Inspection Code
+info!
+Report Criteria
+CC Request To
+PR should have only one Account Category!
+Attachments
+Delivery To
+DIVISION
+Please select some records before submit
+Requestor Division
+Language
+Invalid form
+Submitted for approval successfully
+The column Supplier Part ID is missing
+Global Division Name
+AI Tool Purchase?
+Item Information
+Approve
+Upload file must be in CSV extention.
+CC CTR E Appr
+CURRENCY
+Login As
+Proposal No.
+Investment Division
+Export to Excel
+Local Job Grade
+GLOBAL_JOB_TITLE
+To Date
+Click to view more ...
+Only approved CapEx Authorization with balance allow to be selected and approval is not expired.
+UOM
+Investment (JPY)
+Import from Excel
+PD Reviewer
+Address
+Pending Approval Request Summary
+Error2!
+PR Line item is required!
+Date To
+Expense
+JSON Field
+CPX Number
+Selected cost center do not have an Asset Reviewer. It is not allow to use. Please contact Finance.
+At least one PR Line item is required!
+ID
+Approx Experience Profile in # of years
+Valid From
+USER_FIRST_NAME
+Group Description
+Invalid entry!
+Rate
+Finance Review
+Operational Expenses (JPY)
+Record failed to update
+Japanese
+CROG location
+CapEx Authorization Number
+EMPLOYEE_TYPE_CODE
+Location Id
+Reconsider Comment
+GLOBAL_JOB_TITLE_CODE
+Record created successfully
+Id
+Item Supplier Remark
+Please select R&D Human Resource Outsourcing to proceed!
+Relative rate* - Due to budget year Rate yet to be avaialble, relative rate of previous year was used. Once the rate is available, new rate will be auto updated.
+Asset Class Name
+Plant, Storage
+Material Group
+Recipient Telephone Number
+Required!
+History User
+Upload
+PO already created. Please contact PD for cancellation
+Item Description
+Account Category
+2nd Supplier
+The column Supplier Part Auxiliary ID is missing
+Cost Center
+More details on CROG functions
+Contract Name
+Success!
+Inco Terms
+Final Approval Date From
+Please select Document Type to proceed!
+EMPLOYMENT_TYPE_CODE
+Special Role
+Classification Codes
+Proxy Purchase
+Division
+Supplier
+Menu
+Cost Center selected is no longer valid
+Invalid Active flag
+OUTBOUND ERROR
+Approver List
+PR with Invoice Receipt cannot be cancelled.
+More Info
+Error IF Detail
+Amount
+PIR Plant
+Search result is dependent on user access rights. More info please read up at documentations.
+No data to import, please select a file to begin.
+Customer Company
+Main Information
+Total Amount
+Purchasing Group Name
+USER_LAST_NAME
+To Currency
+Approval Date To
+Summary of Application Item
+Document Type
+Project Group Number
+Asset Category
+Unit
+GPR selected a default value automatically. If it is not appropriate for this request, please modify the selection.
+Start Date
+Max of 900 records are allow to export at the same time
+Total Price To
+Request Type
+The column Unit of Measure is missing
+# of Contractors
+Transaction By
+Supplier Part
+Bill To
+Quotation No
+Finance Reviewer
+Expense From (JPY)
+UNIT
+Reconsider
+Det ID
+CROG Function
+Warning!
+Export completed
+Proxy Purchase Company
+Link to ONIT
+Price
+Budget Year
+Value
+Purchase Request
+Operation Supervisor
+Balance
+Detail
+Price Unit Quantity
+Purchasing Info Record (PIR) No.
+Attachment (User need to upload new attachment) & approval flow (Auto generate upon new submission) will not be copy over.
+Purchasing Group User Mapping
+Operational Expenses
+Approval Target
+Approval Date
+Date From
+ is not a valid phone number
+Must be numeric
+Balance (JPY)
+Commodity
+From Currency
+Internal Order
+Comment is required
+Default Timezone
+Phone
+Arrival Date To
+Operational Expense
+Company must not under S4
+User Group
+Customer Name
+Selected Cost Center does not match the selected GL Code
+Review input required for Asset No
+Delivery Information
+Comment
+Expiring Date of Term of Contract
+Approval Deadline
+Pending Request Submission
+Access Rights
+Proposal Information
+PR not found
+Detail Information
+MANAGER_EMPLOYEE_ID
+Mixing Cost Center is not allow. (Check the first 2 digit of Cost Center)
+English
+Delegator
+Purchasing Group is required
+Company Role
+Custom Grouping
+ max size is 
+This PR/Capex requires Legal approval. Please click the link to Onit below.
+Supplier part aux id
+Contract Related?
+Goods Receipt
+Click search button inside Search Criteria tab for Datagrid Details
+Item Monthly Depreciation (JPY)
+Project Description
+Detail Line Item
+Re-login to GPR
+The column Unit Conversion is missing
+Reason of Temporary Price
+History Delegate
+Auto generate upon submit
+Approval selection is required for 
+Company :
+History
+The column Item Description is missing
+Project WBS
+Capex number
+The copying of PR to OneRenesas PR Form is only supported for S4 PRs. Please make sure to select the appropriate S4 Company from the Header Information and try the action again.
+Department
+Amendment History
+Role not found
+Read More
+Earliest Start Using Schedule
+Currency
+Seq level 2
+Monthly Investment Effectiveness Amount
+Size Exceeded!
+USERNAME
+Delegation Access
+PD Reviewer Amendment Remark
+Please select GPR UOM to convert your ERP system correctly.
+Notify Only
+GLOBAL_JOB_GRADE
+Asset Reviewer
+Default Date Time Format
+Closure Remark
+Please select PR Category to proceed!
+Limit From
+Date Approved
+Code
+Line item copied successfully
+DEPARTMENT_CODE
+The column Unit Price is missing
+Details
+Header
+Access Operation
+Anti-bribery policy
+Delegatee
+Close
+Only those PR that visiable to your access are able to be copy. You may check from Seach PR module prior to copy.
+Key
+HIERARCHY
+is required
+Approval Target date is null.
+Pre Requestor Global Unit
+Amendment Type
+Announcement
+User Type
+Related PR
+Classification Code
+Item QuantityType
+formMode should be CancelForm
+Upload file format is invalid.
+Ship To Vendor
+Global Unit
+Budget Amount
+Shipping Instruction
+No approval required per Ringi rules.  Please ensure this request is appropriate and click next.
+Interface Code
+Order/ Factory Free Area
+Material Group PD Reviewer
+Arrival Date From
+Submit for approval
+Request(s)
+Investmnet Amount To (JPY)
+Purchasing group is required!
+Record applied successfully
+Require By Date must more than current date
+Item Currency
+AOP Year
+Direct Delivery Point
+Error Summary
+Valid To
+Please follow strictly based on ERP catalog CIF rule. Any data entry will cause IF fail.
+Review input required
+Cost Center Owner
+EMPLOYEE_ID
+Single quote, double quote, and curly bracket { } are not allow.
+Purchasing Group Description
+Label
+Line Item Number
+Catalog PR
+Manager
+Point of contact
+Validation failed on the current upload as indicated in the grid. Please reupload new valid file to proceed
+Cost center Finance
+Proxy Internal Order
+Name
+Global Division
+Checking
+Show S4 Company
+Initiator
+CROG Location
+The column Active is missing
+Global Unit Name
+To
+Detail Id
+USER_ACCOUNT
+CC CTR F Appr
+Company Code Reference
+The column Price Unit Quantity is missing
+History Date
+Payment Terms
+Show in Investment
+Estimated Price Indicator
+Purchase Amount (JPY)
+Account Category Code
+Please upload an XLSX file format only.
+CapEx selection is required!
+Class
+Additional Description
+Action
+CROG Information
+Is this a long term requirement
+Template Date
+Part Aux Id
+Parent
+Default Time Format
+Selected catalog record currency mismatch with PR currency!
+Plant
+History Modify By
+Material Code
+Capital Purchase?
+Please enter a comment
+From Date
+Amendment Remark
+Notes
+CC ACTAX G Appr
+Final Approval Date To
+Catalog Information
+Delivery Point
+Title
+STATUS_CODE
+Purpose
+Attachment is required.
+Node Code
+Proxy Commission
+Model, Version
+MOQ
+Selected UOM not exist in UOM list
+Cost Center Finance
+Amendment Remark is required
+Please select Company to proceed!
+Review Notes
+Country Code
+Fax
+Menu Link
+Previous PO Price
+ZTerm
+Approver Detail
+Requestor Approval
+Proxy Asset No
+User ID
+Error!
+Risk and Coping Strategy
+Statistical Order
+Quantity should not be less than Minimum Order Quantity
+GL Code
+Proxy GL Code
+No data
+The column Short Name is missing
+Click to view my delegation
+EMPLOYMENT_CLASSIFICATION
+PR with Full Invoice cannot be cancelled.
+CC ACTAX F Appr
+Tester Purchase?
+User Email
+PO Remark For Supplier
+Error :
+Review Group
+PR Category
+Specification No
+Purchasing Group
+Amendment Attachment
+Status is Cancelled or Rejected cannot be cancelled.
+Manufacturing Part Id
+Unit Price
+DIVISION_CODE
+Equipment Jigtool
+Acquisition Method
+Monthly Investment Effectiveness Amount (JPY)
+Expense To (JPY)
+Purchase Organization
+Department Escalation
+Record deleted successfully
+PR line item deleted
+Approval Target date is only accept 3 month duration from today.
+Template Name
+Note: The same approver will require to approve once only. They will be auto combine into a single approver with multiple roles by clicking the Next button.
+Record modified successfully
+Approval Deadline To
+Pending Approver
+AU not exist in UOM list
+Review Grouping
+End Date
+Line item is required.
+Additional Approver
+bytes.
+Pending Approval Request
+Beginning Date of Term of Contract
+Approval Target Date
+How long has this team (resources) been engaged with Renesas
+Approval Deadline From
+Investment
+Unkown Page Mode
+Site
+Records were updated successfully
+Admin Delegation Narration
+Legend
+Description
+Expenses
+ must not contain double byte input.
+Line Item ID not found
+ is invalid
+You have no permission to Amend PR
+COST_CENTER
+LOCAL_JOB_GRADE
+Software Purchase?
+PR line item copied
+Default Approver
+More
+Consignee
+PR Amendment is to capture additional info after PR completion. These info will not flow to ERP system.
+The file format is invalid. Please note that only XLSX format is supported.
+Review Note
+Approvers
+Initiate Date From
+Tempalate Name
+History ID
+Catalog not found from server, fail to auto populate header
+Proxy Purchase Account Category
+Purchasing Group not found from server, fail to auto populate header
+EMPLOYMENT_TYPE
+Line Item
+Accounting Information
+Initiate Date
+Mas ID
+Default Purchasing Org
+Delivery Description
+ONIT
+Short Name
+Type
+invalid document
+DS_NUMBER
+Catalog not exist, please select new catalog
+Total Price from
+Chinese
+EMPLOYMENT_ASSIGNMENT_TYPE
+Closure Type
+History Id
+Document No
+Search menu
+Transaction Date
+Company
+Transaction Delegatee
+Interface System
+Location Code
+The column Currency is missing
+Recent Purchase Request
+Investment Amount
+Start Using Schedule
+Local Job Title
+Master Id
+Must be Yes to proceed.
+Supplier Code
+Delivery To/Requisitioner(S4)
+Lease, Rental years
+PR with Goods Receipt cannot be cancelled.
+Division Name
+Initiate Date To
+Overall Limit
+Priority
+Deadline
+Default report criteria will show 2 weeks fully approved records.
+Approver not found. Please check with PD/ ACD/ CSFD/ ISD.
+ is required
+Sequence
+Default Currency
+Item Category
+Catalog
+Import Status
+Record saved successfully
+Active
+You have no permission to modify PR
+Record updated successfully
+Validity Date Start
+Depreciation Year
+Company Description
+Global Division Code
+Expense Item
+Additional Approval
+LOCAL_JOB_TITLE
+Global Job Grade
+System Document Type
+DEPARTMENT_NAME
+Window From To
+Auto generate
+Category
+User
+Account Category incorrect
+Budget (JPY)
+Storage Location
+Approval Detailed Id
+Header Information
+CROG Comment
+Department Name
+Require By Date
+Appr Name
+Item Quantity
+UNIT_NAME
+ASSIGNMENT_TYPE
+More announcements
+Site Name
+Investment Purpose
+Payment Method
+The column Classification Codes is missing
+Investmnet Amount From (JPY)
+User Id
+Dedicated List
+Onit number
+Approved Date
+Approval selection is required for PD Reviewer.
+General Information
+History Modify Delegatee
+Quantity
+Anti-Bribery Acknowledgement is required.
+R14 Category
+Investment Proposal Number
+From
+Company Name
+Validation successful
+User group
+Inco Terms Destination
+DIVISION_NAME
+Employment Classification Code
+Delivery Name

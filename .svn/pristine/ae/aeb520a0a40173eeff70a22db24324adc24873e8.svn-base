@@ -1,0 +1,28 @@
+package com.tiongnam.coredms.entity;
+
+import java.util.List;
+
+import com.tiongnam.coredms.db.PodScanned;
+
+public class SearchPodScannedRespond {
+
+	List<PodScanned> podScannedList;
+	boolean isDocListOverLimit;
+
+	public List<PodScanned> getPodScannedList() {
+		return podScannedList;
+	}
+
+	public void setPodScannedList(List<PodScanned> podScannedList) {
+		this.podScannedList = podScannedList;
+	}
+
+	public boolean isDocListOverLimit() {
+		return isDocListOverLimit;
+	}
+
+	public void setDocListOverLimit(boolean isDocListOverlimit) {
+		this.isDocListOverLimit = isDocListOverlimit;
+	}
+
+}

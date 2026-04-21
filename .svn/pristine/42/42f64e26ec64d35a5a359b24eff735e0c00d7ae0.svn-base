@@ -1,0 +1,15 @@
+package com.tiongnam.coredms.repository;
+
+import java.util.List;
+
+import javax.transaction.Transactional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.tiongnam.coredms.db.ScanDirProfile;
+
+@Transactional
+public interface ScanDirProfileRepo extends JpaRepository<ScanDirProfile, Long>{
+
+	List<ScanDirProfile> findByActiveTrue();
+}

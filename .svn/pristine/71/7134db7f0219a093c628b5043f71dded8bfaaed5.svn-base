@@ -1,0 +1,64 @@
+package com.tiongnam.coredms.entity;
+
+import java.util.Date;
+
+import com.xerox.docushare.DSAuthorizationException;
+import com.xerox.docushare.DSException;
+import com.xerox.docushare.object.DSDocument;
+
+public class Document {
+
+	private final String handle;
+	private final String title;
+	private final String contentType;
+	private final Date createdDate;
+	private final String originalFileName;
+
+	public Document() {
+		this.handle = "";
+		this.title = "";
+		this.contentType = "";
+		this.createdDate = null;
+		this.originalFileName = "";
+
+	}
+
+	public Document(String handle, String title, String contentType, Date createdDate, String originalFileName) {
+		this.handle = handle;
+		this.title = title;
+		this.contentType = contentType;
+		this.createdDate = createdDate;
+		this.originalFileName = originalFileName;
+
+	}
+
+	public Document(DSDocument dsDocument) throws DSAuthorizationException, DSException {
+		this.handle = dsDocument.getHandle().toString();
+		this.title = dsDocument.getTitle();
+		this.contentType = dsDocument.getContentType();
+		this.createdDate = dsDocument.getCreateDate();
+		this.originalFileName = dsDocument.getOriginalFileName();
+
+	}
+
+	public String getHandle() {
+		return handle;
+	}
+
+	public String getTitle() {
+		return title;
+	}
+
+	public String getContentType() {
+		return contentType;
+	}
+
+	public Date getCreatedDate() {
+		return createdDate;
+	}
+
+	public String getOriginalFileName() {
+		return originalFileName;
+	}
+
+}

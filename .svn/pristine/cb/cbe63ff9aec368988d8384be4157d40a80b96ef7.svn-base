@@ -1,0 +1,117 @@
+package com.tiongnam.coredms.db;
+
+import java.util.Date;
+
+import javax.persistence.Basic;
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.GenerationType;
+import javax.persistence.Id;
+import javax.persistence.Temporal;
+import javax.persistence.TemporalType;
+import javax.validation.constraints.NotNull;
+
+@Entity
+//@Table(uniqueConstraints = @UniqueConstraint(name = "SALES_ORDER_UN01", 
+//columnNames = {"CUSTOMERCODE", "COUNTRYCODE", "WAREHOUSECODE", "BRANCHCODE", "PROJECTCODE", "COMPANYCODE", "SALESORDERNO"}))
+public class ShareDocs {
+	
+	@Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private Long id;
+	
+	@NotNull
+	private Long profileid;
+	
+	@Column(nullable = false, length=20)
+	private String docid;
+	
+	private String fileName;
+	
+	@Column(nullable = false, length=20)
+	private String collectionid;
+	
+	private String path;
+	
+	private String parentPath;
+	
+	@Basic
+    @Temporal(TemporalType.TIMESTAMP)
+    private Date expireDate;
+	
+	private boolean active;
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public Long getProfileid() {
+		return profileid;
+	}
+
+	public void setProfileid(Long profileid) {
+		this.profileid = profileid;
+	}
+
+	public String getPath() {
+		return path;
+	}
+
+	public void setPath(String path) {
+		this.path = path;
+	}
+
+	public String getFileName() {
+		return fileName;
+	}
+
+	public void setFileName(String fileName) {
+		this.fileName = fileName;
+	}
+
+	public String getDocid() {
+		return docid;
+	}
+
+	public void setDocid(String docid) {
+		this.docid = docid;
+	}
+
+	public Date getExpireDate() {
+		return expireDate;
+	}
+
+	public void setExpireDate(Date expireDate) {
+		this.expireDate = expireDate;
+	}
+
+	public boolean isActive() {
+		return active;
+	}
+
+	public void setActive(boolean active) {
+		this.active = active;
+	}
+
+	public String getCollectionid() {
+		return collectionid;
+	}
+
+	public void setCollectionid(String collectionid) {
+		this.collectionid = collectionid;
+	}
+
+	public String getParentPath() {
+		return parentPath;
+	}
+
+	public void setParentPath(String parentPath) {
+		this.parentPath = parentPath;
+	}
+
+}

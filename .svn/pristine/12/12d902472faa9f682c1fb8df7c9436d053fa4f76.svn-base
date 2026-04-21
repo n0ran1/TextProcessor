@@ -1,0 +1,70 @@
+package com.tiongnam.coredms.db.auditable;
+
+import java.util.Date;
+
+import javax.persistence.Basic;
+import javax.persistence.EntityListeners;
+import javax.persistence.MappedSuperclass;
+import javax.persistence.Temporal;
+import javax.persistence.TemporalType;
+
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.annotation.LastModifiedBy;
+
+@MappedSuperclass
+@EntityListeners(AuditableEntityListener.class)
+public abstract class Auditable<U> {
+	
+	@Basic
+    @CreatedBy
+	private String insertUser;
+
+	@Basic
+    @LastModifiedBy
+	private String updateUser;
+
+	@Basic
+    @Temporal(TemporalType.TIMESTAMP)
+    @CreationTimestamp
+	private Date insertDate;
+
+	@Basic
+    @Temporal(TemporalType.TIMESTAMP)
+    @UpdateTimestamp
+	private Date updateDate;
+
+	public String getInsertUser() {
+		return insertUser;
+	}
+
+	public void setInsertUser(String insertUser) {
+		this.insertUser = insertUser;
+	}
+
+	public String getUpdateUser() {
+		return updateUser;
+	}
+
+	public void setUpdateUser(String updateUser) {
+		this.updateUser = updateUser;
+	}
+
+	public Date getInsertDate() {
+		return insertDate;
+	}
+
+	public void setInsertDate(Date insertDate) {
+		this.insertDate = insertDate;
+	}
+
+	public Date getUpdateDate() {
+		return updateDate;
+	}
+
+	public void setUpdateDate(Date updateDate) {
+		this.updateDate = updateDate;
+	}
+
+}

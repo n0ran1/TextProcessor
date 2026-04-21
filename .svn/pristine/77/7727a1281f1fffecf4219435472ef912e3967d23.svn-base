@@ -1,0 +1,78 @@
+package com.tiongnam.coredms.controller;
+
+import org.keycloak.adapters.springsecurity.token.KeycloakAuthenticationToken;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.tiongnam.coredms.scheduler.PodScheduler;
+import com.tiongnam.coredms.service.SearchService;
+import com.tiongnam.msg.TNMsg;
+import com.tiongnam.msg.util.MsgUtil;
+import com.tiongnam.tn_common.exceptionhandler.TNException;
+import com.tiongnam.tnlogger.Logable;
+
+@RestController
+@CrossOrigin
+public class SearchController {
+
+	@Autowired
+	SearchService ss;
+
+	@Autowired
+	PodScheduler pod;
+
+	@Value("${spring.application.name}")
+	private String sourceapp;
+
+	Logger log = LoggerFactory.getLogger(this.getClass());
+
+	@Logable
+	@RequestMapping(value = "/search", method = RequestMethod.POST)
+	public @ResponseBody TNMsg search(@RequestBody TNMsg tnmsg, KeycloakAuthenticationToken authToken)
+			throws TNException {
+		// Search return max up to 300 list of doc only
+		return ss.search(tnmsg);
+	}
+
+	@Logable
+	@RequestMapping(value = "/searchNoLimit", method = RequestMethod.POST)
+	public @ResponseBody TNMsg searchNoLimit(@RequestBody TNMsg tnmsg, KeycloakAuthenticationToken authToken)
+			throws TNException {
+
+		return ss.searchNoLimit(tnmsg);
+
+	}
+
+	@Logable
+	@RequestMapping(value = "/searchContent", method = RequestMethod.POST)
+	public @ResponseBody TNMsg searchContent(@RequestBody TNMsg tnmsg, KeycloakAuthenticationToken authToken)
+			throws TNException {
+		return ss.searchContent(tnmsg);
+	}
+
+	@Logable
+	@PostMapping(value = "/getPod")
+	public @ResponseBody TNMsg getPod(@RequestBody TNMsg tnmsg, KeycloakAuthenticationToken authToken)
+			throws TNException {
+
+		return MsgUtil.genAck(sourceapp, tnmsg, pod.getDocumentFromDocushare());
+	}
+
+	@Logable
+	@PostMapping(value = "/getTodayPod")
+	public @ResponseBody TNMsg getTodayPod(@RequestBody TNMsg tnmsg, KeycloakAuthenticationToken authToken)
+			throws TNException {
+
+		return MsgUtil.genAck(sourceapp, tnmsg, pod.searchFileForToday());
+	}
+
+}

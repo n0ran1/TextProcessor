@@ -1,0 +1,22 @@
+package com.tiongnam.coredms;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.scheduling.annotation.EnableScheduling;
+
+@SpringBootApplication
+@ComponentScan(basePackages = "com.tiongnam")
+@EnableScheduling
+@EnableJpaRepositories
+//WARNING : please compile with eventbroker version 783
+//or you can find in D:\Spring\EventBroker for DMS
+
+public class MainClass {
+
+	public static void main(String[] args) {
+		SpringApplication.run(MainClass.class, args);
+	}
+
+}

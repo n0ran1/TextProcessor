@@ -1,0 +1,44 @@
+package com.tiongnam.coredms.entity;
+
+public class DateFilter {
+	
+	String rangeType;
+	int[] date1;
+	int[] date2;
+
+	public DateFilter(String rangeType, int[] date1, int[] date2) {
+		this.rangeType = rangeType;
+		this.date1 = date1;
+		this.date2 = date2;
+
+	}
+
+	public String getRangeType() {
+		return rangeType;
+	}
+
+	public void setRangeType(String rangeType) {
+		this.rangeType = rangeType;
+	}
+
+	public int[] getDate1() {
+		return date1;
+	}
+
+	public void setDate1(int[] date1) {
+		this.date1 = date1;
+	}
+
+	public int[] getDate2() {
+		return date2;
+	}
+
+	public void setDate2(int[] date2) {
+		this.date2 = date2;
+	}
+	
+	 //Introducing the dummy constructor
+    public DateFilter() {
+    }
+
+}

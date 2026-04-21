@@ -1,0 +1,35 @@
+package com.tiongnam.coredms.util;
+
+import java.util.List;
+
+import org.keycloak.adapters.springsecurity.token.KeycloakAuthenticationToken;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.tiongnam.msg.TNMsg;
+import com.tiongnam.servicecatalog.catalog.ServiceEndpoint;
+import com.tiongnam.tn_common.rest.RestTemplateWrapper;
+import com.tiongnam.vehicleservice.model.ImageAssignment;
+
+@Service
+public class DriverUtil {
+
+	private Logger log = LoggerFactory.getLogger(this.getClass());
+
+	@Autowired
+	ServiceEndpoint se;
+	
+	@Autowired
+	RestTemplateWrapper rtw;
+	
+	public Object updateCollectionIdDocumentId(Object payload, TNMsg tnMsg, KeycloakAuthenticationToken authToken) {
+		String url = se.getVehicle().updateCollectionIdDocumentId();
+	
+		return rtw.requestService(url, payload, tnMsg, authToken, ImageAssignment.class);
+	}
+	
+	
+	
+}

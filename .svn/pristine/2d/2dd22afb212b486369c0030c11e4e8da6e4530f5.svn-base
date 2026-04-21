@@ -1,0 +1,43 @@
+package com.tiongnam.coredms.db.auditable;
+
+import java.util.Date;
+
+import javax.persistence.PrePersist;
+import javax.persistence.PreUpdate;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import com.tiongnam.tn_common.util.TextUtil;
+
+public class AuditableEntityListener {
+	
+	@PrePersist
+    public void prePersist(Auditable<?> object) {
+		object.setInsertDate(new Date());
+		object.setUpdateDate(new Date());
+		String name = getCurrentUser();
+		if(!TextUtil.isEmpty(name)) {
+			object.setInsertUser(name);
+			object.setUpdateUser(name);
+		}
+		
+	}
+    @PreUpdate
+    public void preUpdate(Auditable<?> object) { 
+    	object.setUpdateDate(new Date());
+    	String name = getCurrentUser();
+    	if(!TextUtil.isEmpty(name)) {
+    		object.setUpdateUser(name);
+    	}
+    }
+    
+    private String getCurrentUser() {
+    	Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+	    if (authentication == null || !authentication.isAuthenticated()) {
+	      return null;
+	    }
+	    return authentication.getName();
+    }
+
+}

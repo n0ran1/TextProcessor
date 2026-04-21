@@ -1,0 +1,54 @@
+package com.tiongnam.coredms.entity;
+
+public class SearchQueries {
+	String word;
+	String selector;
+	String operator;
+	String property;
+
+	public SearchQueries(String word, String selector, String operator, String property) {
+		this.word = word;
+		this.selector = selector;
+		this.operator = operator;
+		this.property = property;
+	}
+
+	public void setWord(String kword) {
+		word = kword;
+	}
+
+	public void setSelector(String se) {
+		selector = se;
+	}
+
+	public void setOperator(String op) {
+		operator = op;
+	}
+
+	public void setProperty(String prop) {
+		property = prop;
+	}
+
+	public String getWord() {
+
+		return word;
+	}
+
+	public String getSelector() {
+
+		return selector;
+	}
+
+	public String getOperator() {
+
+		return operator;
+	}
+
+	public String getProperty() {
+
+		return property;
+	}
+	 //Introducing the dummy constructor
+    public SearchQueries() {
+    }
+}

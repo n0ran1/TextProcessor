@@ -1,0 +1,78 @@
+package com.tiongnam.coredms.search;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import com.tiongnam.coredms.entity.SearchQueries;
+
+@Component
+public class Checker {
+	
+	final public static String AND = "and";
+	final public static String OR = "or";
+	
+	Logger log = LoggerFactory.getLogger(this.getClass());
+	
+	public boolean isObjectPassed(SearchQueries[] sq) {
+
+		// OPERATOR : null | and | or only
+		// SELECTOR : contains | notcontains only
+
+		boolean result = false;
+
+		if (sq == null)
+
+		{
+			log.warn("Query object is null");
+
+		} else {
+			// Single statement , must have NO operator
+			if (sq.length == 1) {
+				if (sq[0].getOperator() == null)
+					result = true;
+				else {
+					log.warn("Single statement must have no operator");
+
+				}
+			}
+			// Last statement , must have NO operator
+			else if (sq.length > 1) {
+
+				if (sq[sq.length - 1].getOperator() == null)
+
+				{
+					// Other statement must have operator
+
+					int len = sq.length;
+					int i = 0;
+					while (i != len - 1) {// <--this will not check last statement
+						if (sq[i].getOperator() != null) {
+
+							if (sq[i].getOperator().equals(OR) || sq[i].getOperator().equals(AND))
+
+								i++;
+
+							else {
+								log.warn("Invalid operator");
+								break;
+							}
+						} else {
+							log.warn("Other statement must have operator");// not including last statement
+							break;
+						}
+
+					}
+
+					result = true;
+				} else {
+					log.warn("Last statement must have no operator");
+
+				}
+
+			}
+		}
+		return result;
+	}
+
+}

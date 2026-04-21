@@ -1,0 +1,541 @@
+package com.tiongnam.coredms.service;
+
+import java.io.BufferedOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.apache.tomcat.util.codec.binary.Base64;
+import org.keycloak.adapters.springsecurity.token.KeycloakAuthenticationToken;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.tiongnam.coredms.util.DriverUtil;
+import com.tiongnam.msg.TNBody;
+import com.tiongnam.msg.TNMsg;
+import com.tiongnam.msg.util.MsgUtil;
+import com.tiongnam.vehicleservice.model.ImageAssignment;
+import com.xerox.docushare.DSClass;
+import com.xerox.docushare.DSContentElement;
+import com.xerox.docushare.DSFactory;
+import com.xerox.docushare.DSHandle;
+import com.xerox.docushare.DSObject;
+import com.xerox.docushare.DSObjectIterator;
+import com.xerox.docushare.DSSelectSet;
+import com.xerox.docushare.DSServer;
+import com.xerox.docushare.DSSession;
+import com.xerox.docushare.FileContentElement;
+import com.xerox.docushare.object.DSCollection;
+import com.xerox.docushare.object.DSDocument;
+import com.xerox.docushare.object.DSRendition;
+import com.xerox.docushare.object.DSVersion;
+import com.xerox.docushare.property.DSLinkDesc;
+import com.xerox.docushare.property.DSProperties;
+
+@Service
+public class DriverPhotoService {
+	private Logger logger = LoggerFactory.getLogger(getClass());
+	DSServer dsserver = null;
+	DSSession session = null;
+
+	@Value("${tn.dms.username}")
+	String dmsuser;
+
+	@Value("${tn.dms.password}")
+	String dmspass;
+
+	@Value("${tn.dms.domain}")
+	String dmsdomain;
+
+	@Value("${tea.repo:}")
+	String tearepo;
+
+	@Value("${driver.repo:}")
+	String driverepo;
+
+	@Value("${spring.application.name}")
+	private String sourceapp;
+
+	@Autowired
+	private DriverUtil driverUtil;
+
+	public Object uploadMultiplePhotoToDocushare(MultipartFile[] files, String driverCode, String driverName,
+			String collectionId, KeycloakAuthenticationToken authToken) throws IOException {
+
+		String newCollectionId = null;
+		String defaultDocumentId = null;
+		Object result = null;
+
+		try {
+			List<String> filesPath = new ArrayList<>();
+			for (MultipartFile file : files) {
+				byte[] fileContent = file.getBytes();
+				Path tempFile = Files.createTempFile(driverCode + "-", ".jpeg");
+				Files.write(tempFile, fileContent);
+//		
+//		InputStream initialStream = file.getInputStream();
+//		initialStream.read(fileContent);
+				File f = new File(tempFile.toString());
+				try (OutputStream os = new FileOutputStream(f)) {
+					os.write(file.getBytes());
+				}
+
+				filesPath.add(f.getAbsolutePath());
+			}
+
+			if (collectionId.equals("null")) {
+				// create new collection for the driver with name and driver code
+				newCollectionId = createCollection(driverCode, driverName);
+
+				if (newCollectionId != null) {
+
+					for (int i = 0; i < filesPath.size(); i++) {
+
+						if (i == 0) {
+							defaultDocumentId = uploadToDocuShareAndSetAsDefault(filesPath.get(i), driverCode,
+									newCollectionId);
+
+						} else {
+							uploadToDocuShare(filesPath.get(i), driverCode, newCollectionId);
+
+						}
+					}
+
+				}
+			} else {
+
+				for (int i = 0; i < filesPath.size(); i++) {
+
+					if (i == 0) {
+						defaultDocumentId = uploadToDocuShareAndSetAsDefault(filesPath.get(i), driverCode,
+								collectionId);
+
+					} else {
+						uploadToDocuShare(filesPath.get(i), driverCode, collectionId);
+
+					}
+				}
+			}
+
+			ImageAssignment driverSettings = new ImageAssignment();
+
+			driverSettings.setCollectionId(newCollectionId);
+			driverSettings.setDocumentId(defaultDocumentId);
+			driverSettings.setDriverCode(driverCode);
+
+			TNMsg tnMsg = MsgUtil.genAck(sourceapp);
+						// save the settings of the driver
+			
+			result = driverUtil.updateCollectionIdDocumentId(driverSettings, tnMsg, authToken);
+		} catch (Exception e) {
+			result = "failed";
+			logger.error("Failed to uploadMultiplePhoto " + e);
+		}
+
+		return result;
+	}
+
+	public String createCollection(String driverCode, String driverName) {
+
+		String newCollection = null;
+		try {
+			if (dsserver == null) {
+				System.setProperty("java.rmi.server.hostname", "10.81.235.17");
+				dsserver = DSFactory.createServer("10.2.5.110", 1099);
+				logger.info("New DocuShare Server created");
+			}
+
+			if (session == null || session.isClosed()) {
+				session = dsserver.createSession(dmsdomain, dmsuser, dmspass);
+				logger.info("New DocuShare Session created for dmsuser: " + dmsuser + " dmsdomain: " + dmsdomain);
+			}
+
+			String targetCollection = driverepo;
+			DSHandle collectionHandle = new DSHandle(targetCollection); // --- this is the upload folder: /Home/Tiong
+																		// Nam Logistic/TNET/DriverPhoto
+			DSCollection collection = (DSCollection) session.getObject(collectionHandle);
+
+			DSClass CollectionClass = session.getDSClass(DSCollection.classname);
+			DSProperties CollectionProps = CollectionClass.createPrototype();
+			CollectionProps.setPropValue("title", driverName + " (" + driverCode + ")");
+
+			DSHandle destCollectionHandle = session.createObject(CollectionProps, DSLinkDesc.containment, collection,
+					null, null);
+			DSCollection destCollection = (DSCollection) session.getObject(destCollectionHandle);
+			logger.info("New Folder " + destCollection.getHandle().toString() + "have created.");
+
+			newCollection = destCollection.getHandle().toString();
+
+		} catch (Exception e) {
+			newCollection = null;
+			logger.error("Error in DocuShare upload with error: " + e, e);
+
+		}
+		return newCollection;
+	}
+
+	public String uploadToDocuShare(String filefullpath, String filename, String driverCollectionId) {
+		String result = null;
+		String colHandle = null;
+
+		// --- open session. this is production server credential. use with care
+		try {
+			if (dsserver == null) {
+				System.setProperty("java.rmi.server.hostname", "10.81.235.17");
+				dsserver = DSFactory.createServer("10.2.5.110", 1099);
+				logger.info("New DocuShare Server created");
+			}
+
+			if (session == null || session.isClosed()) {
+				session = dsserver.createSession(dmsdomain, dmsuser, dmspass);
+				logger.info("New DocuShare Session created for dmsuser: " + dmsuser + " dmsdomain: " + dmsdomain);
+			}
+
+			// --- title is filename to appear in docushare
+			String title = filename;
+
+			// --- mandatory 3x properties, DSDocument, DSVersion and DSRendition
+			DSClass docClass = session.getDSClass(DSDocument.classname);
+			DSProperties docProto = docClass.createPrototype();
+			docProto.setPropValue(DSObject.title, title);
+			docProto.setPropValue(DSDocument.author, "driverService");
+
+			DSClass versionClass = session.getDSClass(DSVersion.classname);
+			DSProperties versionProto = versionClass.createPrototype();
+			versionProto.setPropValue(DSObject.title, title);
+			versionProto.setPropValue(DSVersion.revision_comments, "docloader version");
+
+			DSClass renditionClass = session.getDSClass(DSRendition.classname);
+			DSProperties renditionProto = renditionClass.createPrototype();
+			renditionProto.setPropValue("title", title);
+
+			String targetCollection = driverCollectionId;
+
+			DSHandle collectionHandle = new DSHandle(targetCollection); // --- this is the upload folder: /Home/Tiong
+																		// Nam Logistic/TNET/301
+			DSCollection collection = (DSCollection) session.getObject(collectionHandle);
+
+			FileContentElement ce = new FileContentElement(filefullpath, false); // --- set true to delete after upload
+
+			DSHandle newDocHandle = session.createDocument(docProto, versionProto, renditionProto,
+					new DSContentElement[] { ce }, null, DSLinkDesc.containment, collection,
+					session.getLoginPrincipal(), null);
+
+			// --- this is to double check that upload succeeded
+			DSDocument doc = (DSDocument) session.getObject(newDocHandle);
+
+			logger.info("Document loaded to DocuShare with title: " + doc.getTitle() + " handle: "
+					+ doc.getHandle().toString() + " for file: " + filefullpath);
+
+			result = "OK";
+
+		} catch (Exception e) {
+			result = "KO";
+			logger.error("Error in DocuShare upload with error: " + e, e);
+		}
+
+		return result;
+	}
+
+	public List<ImageAssignment> retrieveCollectionPhotos(TNMsg tnMsg) {
+
+		String collectionId = MsgUtil.jsonStringToObj(tnMsg.getBody().getPayload(), String.class);
+
+		List<ImageAssignment> resultList = new ArrayList<>();
+		try {
+			if (dsserver == null) {
+
+				System.setProperty("java.rmi.server.hostname", "10.81.235.17");
+				dsserver = DSFactory.createServer("10.2.5.110", 1099);
+				logger.info("New DocuShare Server created");
+			}
+
+			if (session == null || session.isClosed()) {
+				session = dsserver.createSession(dmsdomain, dmsuser, dmspass);
+				logger.info("New DocuShare Session created for dmsuser: " + dmsuser + " dmsdomain: " + dmsdomain);
+			}
+
+			// parent collection
+//			String targetCollection = driverepo;
+			DSHandle collectionHandle = new DSHandle(collectionId); // --- this is the upload folder: /Home/Tiong Nam
+																	// Logistic/TNET/301
+			DSCollection collection = (DSCollection) session.getObject(collectionHandle);
+			DSObjectIterator childIter = collection.children(new DSSelectSet(DSObject.title));
+			ArrayList handleArrayList = new ArrayList();
+
+			while (childIter.hasNext()) {
+				handleArrayList.add(childIter.nextObject().getHandle());
+			}
+
+			DSHandle[] handleArray = (DSHandle[]) handleArrayList.toArray(new DSHandle[handleArrayList.size()]);
+
+			for (DSHandle dh : handleArray) {
+				long totalbytes = 0;
+				ByteArrayOutputStream baos = new ByteArrayOutputStream();
+				DSDocument dsDoc = (DSDocument) session.getObject(dh);
+
+				logger.info(dsDoc.getHandle().toString());
+				DSContentElement[] dc = dsDoc.getContentElements();
+				for (int i = 0; i < dc.length; i++) {
+					dc[i].open();
+
+					totalbytes = totalbytes + dc[i].getContentLength();
+
+					byte[] pdfcontent = new byte[1024]; // --- 1k byte buffer
+
+					int len = 0;
+
+					String TEMP_FILE = dc[i].getPreferredFileName();
+
+					logger.debug("TRY TO WRITE FILE TO " + TEMP_FILE);
+
+					FileOutputStream fos = new FileOutputStream(TEMP_FILE);
+
+					BufferedOutputStream bos = new BufferedOutputStream(fos);
+					while ((len = dc[i].read(pdfcontent)) > 0) {
+
+						baos.write(pdfcontent);
+
+					}
+					bos.close();
+					fos.close();
+
+					File f = new File(TEMP_FILE);
+					f.delete();
+
+					logger.debug("Success");
+
+					dc[i].close();
+
+				}
+				byte[] result = baos.toByteArray();
+
+				ImageAssignment ImgResult = new ImageAssignment();
+				ImgResult.setDocumentId(dsDoc.getHandle().toString());
+				ImgResult.setFilepath(Base64.encodeBase64String(result));
+
+				resultList.add(ImgResult);
+			}
+
+		} catch (Exception e) {
+//			result = "KO";
+			logger.error("Error in DocuShare retrieve with error: " + e, e);
+		}
+		return resultList;
+	}
+
+	public String retrieveSinglePhoto(TNMsg tnMsg) {
+
+		// method that are allow to retrieve main driver photo and display in angular
+		String documentId = MsgUtil.jsonStringToObj(tnMsg.getBody().getPayload(), String.class);
+
+		String base64result = null;
+		try {
+			if (dsserver == null) {
+
+				System.setProperty("java.rmi.server.hostname", "10.81.235.17");
+				dsserver = DSFactory.createServer("10.2.5.110", 1099);
+				logger.info("New DocuShare Server created");
+			}
+
+			if (session == null || session.isClosed()) {
+				session = dsserver.createSession(dmsdomain, dmsuser, dmspass);
+				logger.info("New DocuShare Session created for dmsuser: " + dmsuser + " dmsdomain: " + dmsdomain);
+			}
+
+			// parent collection
+			byte[] result = null;
+			long totalbytes = 0;
+			ByteArrayOutputStream baos = new ByteArrayOutputStream();
+
+			DSHandle documentHandle = new DSHandle(documentId); // -
+			DSDocument dsDoc = (DSDocument) session.getObject(documentHandle);
+
+			logger.info(dsDoc.getHandle().toString());
+			DSContentElement[] dc = dsDoc.getContentElements();
+			for (int i = 0; i < dc.length; i++) {
+				dc[i].open();
+
+				totalbytes = totalbytes + dc[i].getContentLength();
+
+				byte[] pdfcontent = new byte[1024]; // --- 1k byte buffer
+
+				int len = 0;
+
+				String TEMP_FILE = dc[i].getPreferredFileName();
+
+				logger.debug("Write To Temp File " + TEMP_FILE);
+
+				FileOutputStream fos = new FileOutputStream(TEMP_FILE);
+
+				BufferedOutputStream bos = new BufferedOutputStream(fos);
+				while ((len = dc[i].read(pdfcontent)) > 0) {
+
+					baos.write(pdfcontent);
+
+				}
+				bos.close();
+				fos.close();
+
+				File f = new File(TEMP_FILE);
+				f.delete();
+
+				logger.debug("Success");
+
+				dc[i].close();
+
+			}
+			result = baos.toByteArray();
+
+			base64result = Base64.encodeBase64String(result);
+
+		} catch (Exception e) {
+
+			logger.error("Error in DocuShare retrieve with error: " + e, e);
+		}
+		return base64result;
+	}
+
+	public String uploadToDocuShareAndSetAsDefault(String filefullpath, String filename, String driverCollectionId) {
+		String result = null;
+		String colHandle = null;
+
+		// --- open session. this is production server credential. use with care
+		try {
+			if (dsserver == null) {
+				System.setProperty("java.rmi.server.hostname", "10.81.235.17");
+				dsserver = DSFactory.createServer("10.2.5.110", 1099);
+				logger.info("New DocuShare Server created");
+			}
+
+			if (session == null || session.isClosed()) {
+				session = dsserver.createSession(dmsdomain, dmsuser, dmspass);
+				logger.info("New DocuShare Session created for dmsuser: " + dmsuser + " dmsdomain: " + dmsdomain);
+			}
+
+			// --- title is filename to appear in docushare
+			String title = filename;
+
+			// --- mandatory 3x properties, DSDocument, DSVersion and DSRendition
+			DSClass docClass = session.getDSClass(DSDocument.classname);
+			DSProperties docProto = docClass.createPrototype();
+			docProto.setPropValue(DSObject.title, title);
+			docProto.setPropValue(DSDocument.author, "driverService");
+
+			DSClass versionClass = session.getDSClass(DSVersion.classname);
+			DSProperties versionProto = versionClass.createPrototype();
+			versionProto.setPropValue(DSObject.title, title);
+			versionProto.setPropValue(DSVersion.revision_comments, "docloader version");
+
+			DSClass renditionClass = session.getDSClass(DSRendition.classname);
+			DSProperties renditionProto = renditionClass.createPrototype();
+			renditionProto.setPropValue("title", title);
+
+			String targetCollection = driverCollectionId;
+
+			DSHandle collectionHandle = new DSHandle(targetCollection); // --- this is the upload folder: /Home/Tiong
+																		// Nam Logistic/TNET/301
+			DSCollection collection = (DSCollection) session.getObject(collectionHandle);
+
+			FileContentElement ce = new FileContentElement(filefullpath, false); // --- set true to delete after upload
+
+			// --- this is the upload api
+			// Session.createDocument(DocumentProperties, VersionProperties,
+			// RenditionProperties, new DSContentElement[] {Content}, ContentType,
+			// DSLinkDesc.containment, TargetCollection, OwningUser, new DSAclEntry[]
+			// {ACLEntry});
+			DSHandle newDocHandle = session.createDocument(docProto, versionProto, renditionProto,
+					new DSContentElement[] { ce }, null, DSLinkDesc.containment, collection,
+					session.getLoginPrincipal(), null);
+
+			// --- this is to double check that upload succeeded
+			DSDocument doc = (DSDocument) session.getObject(newDocHandle);
+
+			// set the photo as default of the driver to be display
+//			Driver currentDriver  = driverRepo.findByDriverCode(driverCode);
+//			currentDriver.setDocumentId(doc.getHandle().toString());
+//			driverRepo.save(currentDriver);
+//			
+			logger.info("Document loaded to DocuShare with title: " + doc.getTitle() + " handle: "
+					+ doc.getHandle().toString() + " for file: " + filefullpath);
+
+			result = doc.getHandle().toString();
+
+		} catch (Exception e) {
+
+			logger.error("Error in DocuShare upload with error: " + e, e);
+		}
+
+		return result;
+	}
+
+	public Object uploadSinglePhoto(MultipartFile file, String driverCode, String driverName, String collectionId,
+			KeycloakAuthenticationToken authToken) throws IOException {
+
+		String filePath = null;
+		Object result = null;
+
+		try {
+			byte[] fileContent = file.getBytes();
+			Path tempFile = Files.createTempFile(driverCode + "-", ".jpeg");
+			Files.write(tempFile, fileContent);
+
+			File f = new File(tempFile.toString());
+			try (OutputStream os = new FileOutputStream(f)) {
+				os.write(file.getBytes());
+			}
+
+			filePath = f.getAbsolutePath();
+			ImageAssignment ia = new ImageAssignment();
+			ia.setCollectionId(collectionId);
+			ia.setDriverCode(driverCode);
+			ia.setDriverName(driverName);
+			ia.setFilepath(filePath);
+
+			String newCollectionId = null;
+			String documentId = null;
+			if (collectionId.equals("null")) {
+				// create new collection for the driver with name and driver code
+				newCollectionId = createCollection(driverCode, driverName);
+
+				if (newCollectionId != null) {
+
+					documentId = uploadToDocuShareAndSetAsDefault(filePath, driverCode, newCollectionId);
+
+				}
+			} else {
+				uploadToDocuShareAndSetAsDefault(filePath, driverCode, collectionId);
+
+			}
+
+			
+			ImageAssignment driverSettings = new ImageAssignment();
+			driverSettings.setCollectionId(newCollectionId);
+			driverSettings.setDocumentId(documentId);
+			driverSettings.setDriverCode(driverCode);
+
+			TNMsg tnMsg = MsgUtil.genAck(sourceapp);
+			// save the settings of the driver
+
+			result = driverUtil.updateCollectionIdDocumentId(driverSettings, tnMsg, authToken);
+			
+		} catch (Exception e) {
+
+			result = "failed";
+			logger.error("Failed to uploadSinglePhoto " + e);
+		}
+		return result;
+
+	}
+
+}

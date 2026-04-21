@@ -1,0 +1,683 @@
+package com.tiongnam.coredms.service;
+
+import java.util.Date;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import com.tiongnam.coredms.entity.DateFilter;
+import com.tiongnam.coredms.entity.Document;
+import com.tiongnam.coredms.entity.SearchContentRequest;
+import com.tiongnam.coredms.entity.SearchQueries;
+import com.tiongnam.coredms.entity.SearchRequest;
+import com.tiongnam.coredms.entity.SearchRespond;
+import com.tiongnam.coredms.search.Checker;
+import com.tiongnam.coredms.search.FilterByDate;
+import com.tiongnam.coredms.util.Session;
+import com.tiongnam.msg.TNMsg;
+import com.tiongnam.msg.util.MsgUtil;
+import com.xerox.docushare.DSHandle;
+import com.xerox.docushare.DSResultItem;
+import com.xerox.docushare.DSResultIterator;
+import com.xerox.docushare.DSSearchResultSet;
+import com.xerox.docushare.DSSelectSet;
+import com.xerox.docushare.DSSession;
+import com.xerox.docushare.object.DSDocument;
+import com.xerox.docushare.query.DSCollectionScope;
+import com.xerox.docushare.query.DSDateRelExp;
+import com.xerox.docushare.query.DSQuery;
+import com.xerox.docushare.query.DSQueryExp;
+import com.xerox.docushare.query.DSSortSpec;
+
+@Service
+public class SearchService {
+
+	Logger log = LoggerFactory.getLogger(this.getClass());
+
+	@Value("${search.hits.limit}")
+	private int limit;
+
+	@Autowired
+	Session ss;
+
+	@Autowired
+	Checker checker;
+
+	@Autowired
+	FilterByDate fbd;
+
+	final private static String AND = "and";
+	final private static String OR = "or";
+	final private static String CONTAINS = "contains";
+	final private static String NOT_CONTAINS = "notcontains";
+
+	final public static String ON = "isOn";
+	final public static String AFTER = "isAfter";
+	final public static String BEFORE = "isBefore";
+	final public static String BETWEEN = "isBetween";
+
+	final public static String PROPERTY_CONTENT = "content";
+
+	private boolean docListIsOverLimit = false;
+
+	@Value("${spring.application.name}")
+	private String sourceapp;
+
+	public TNMsg search(TNMsg tnmsg) {
+
+		TNMsg result = null;
+		SearchRequest sparam = MsgUtil.jsonStringToObj(tnmsg.getBody().getPayload(), SearchRequest.class);
+		List<SearchQueries> sqlist = sparam.getSearchQueries();
+		String collectionId = sparam.getCollectionId();
+		DateFilter df = sparam.getDf();
+		SearchQueries[] sqObj = new SearchQueries[sqlist.size()];
+
+		for (int i = 0; i < sqObj.length; i++)
+			sqObj[i] = sqlist.get(i);
+
+		String source = tnmsg.getHeader().getSource().toString();
+
+		log.debug(">>" + source + " /search for " + collectionId);
+
+		result = MsgUtil.genAck(sourceapp, tnmsg);
+
+		Document[] docs = null;
+
+		if (df == null)
+			docs = search(sqObj, collectionId, false);// <--------- Main method 1
+		else
+			docs = search(sqObj, collectionId, df.getRangeType(), df.getDate1(), df.getDate2(), false);// <---------
+																										// Main method 2
+
+		SearchRespond sr = new SearchRespond();
+		sr.setDocument(docs);
+		sr.setDocListOverLimit(getDocListIsOverLimit());
+
+		if (getDocListIsOverLimit())
+			log.debug("Return docList are above limit");
+
+		if (docs == null)
+			result.getHeader().setStatus(TNMsg.ST_ERROR);
+		else {
+			result.addBody();
+			result.getBody().setPayload(MsgUtil.objToJSONString(sr));
+		}
+
+		log.debug("Total doc: " + docs.length);
+		log.debug(MsgUtil.objToJSONString(docs));
+
+		return result;
+
+	}
+
+	public TNMsg searchNoLimit(TNMsg tnmsg) {
+
+		TNMsg result = null;
+		SearchRequest sparam = MsgUtil.jsonStringToObj(tnmsg.getBody().getPayload(), SearchRequest.class);
+		List<SearchQueries> sqlist = sparam.getSearchQueries();
+		String collectionId = sparam.getCollectionId();
+		DateFilter df = sparam.getDf();
+
+		SearchQueries[] sqObj = new SearchQueries[sqlist.size()];
+
+		for (int i = 0; i < sqObj.length; i++)
+			sqObj[i] = sqlist.get(i);
+
+		String source = tnmsg.getHeader().getSource().toString();
+
+		log.debug(">>" + source + " /searchNoLimit for " + collectionId);
+
+		result = MsgUtil.genAck(sourceapp, tnmsg);
+
+		Document[] docs = null;
+		if (df == null)
+			docs = search(sqObj, collectionId, true);// <--------- Main method 1
+		else
+			docs = search(sqObj, collectionId, df.getRangeType(), df.getDate1(), df.getDate2(), true);// <---------
+																										// Main
+																										// method 2
+
+		if (docs == null)
+			result.getHeader().setStatus(TNMsg.ST_ERROR);
+		else {
+			result.addBody();
+			result.getBody().setPayload(MsgUtil.objToJSONString(docs));
+		}
+
+		log.debug(MsgUtil.objToJSONString(docs));
+
+		return result;
+	}
+
+	private DSDocument[] getDoc(SearchQueries[] sq, String collectionId, DSSession session, boolean isNoLimit,
+			boolean isFilterByDate, String rangeType, int[] dateOne, int[] dateTwo) {
+
+		DSDocument obj[] = null;
+
+		Date date = fbd.getDateFormat(dateOne);
+		Date date2 = fbd.getDateFormat(dateTwo);
+
+		if (checker.isObjectPassed(sq) && isDateFormatPassed(isFilterByDate, rangeType, date, date2)) {
+
+			try {
+
+				DSQueryExp queryExp = constructQueries(sq);
+
+				if (isFilterByDate) {
+					queryExp = queryWithDateFilter(queryExp, rangeType, date, date2);
+
+					// DSQueryExp queryExp4 = DSQuery.ge("Object.create_date", date,
+					// DSDateRelExp.DATE_ONLY);
+//					DSQueryExp queryExp5 = DSQuery.le("Object.create_date", date2, DSDateRelExp.DATE_ONLY);
+//
+//					DSQueryExp queryExp6 = getCombinitions(AND, queryExp4, queryExp5);
+//					queryExp = getCombinitions(AND, queryExp, queryExp6);
+				}
+				if (queryExp != null)
+
+					obj = getDocuments(queryExp, collectionId, session, isNoLimit);
+
+				log.debug("End Search.");
+
+			} catch (Exception e) {
+
+				log.error("Error during getDoc with error: " + e, e);
+			}
+
+		}
+		return obj;
+
+	}
+
+	private boolean isDateFormatPassed(boolean isFilterByDate, String rangeType, Date dateOne, Date dateTwo) {
+
+		boolean res = true;
+
+		if (isFilterByDate)
+			if (!fbd.isDateFormatPassed(rangeType, dateOne, dateTwo))
+				res = false;
+
+		return res;
+	}
+
+	private DSQueryExp constructQueries(SearchQueries[] sq) {
+
+		DSQueryExp queryExp = null;
+		DSQueryExp temp = null;
+		int i = 0;
+		int len = sq.length;
+
+		while (len > 0) {
+
+			if (sq[i].getWord() == null || sq[i].getWord().equals("")) {
+
+				sq[i].setWord("*");
+				log.debug("Find All Documents.");
+
+			}
+
+			log.debug(">>Try to search:  word: " + sq[i].getWord() + " property: " + sq[i].getProperty() + " selector: "
+					+ sq[i].getSelector() + " operator: " + sq[i].getOperator());
+
+			temp = getQry(sq[i].getWord(), sq[i].getProperty(), sq[i].getSelector(), sq[i].getOperator());
+
+			if (temp == null)
+				// return obj;
+				break;
+
+			DSQueryExp ds2 = null;
+
+			if (queryExp != null) // previous is exist (has more than 1 statement)
+
+				queryExp = getCombinitions(sq[i - 1].getOperator(), queryExp, temp);
+
+			else if (sq[i].getOperator() != null) {// previous not exist (first statement with operator)
+
+				ds2 = getQry(sq[i + 1].getWord(), sq[i + 1].getProperty(), sq[i + 1].getSelector(),
+						sq[i + 1].getOperator());
+
+				queryExp = getCombinitions(sq[i].getOperator(), temp, ds2);
+
+				len--;
+				i++;
+
+			} else if (queryExp == null && sq[i].getOperator() == null) // previous not exist|first
+																		// statement with no operator |
+																		// single
+																		// sttmnt
+				queryExp = temp;
+
+			len--;
+			i++;
+
+		}
+
+		return queryExp;
+	}
+
+	private DSDocument[] getDocuments(DSQueryExp queryExp, String collectionId, DSSession session, boolean isNoLimit) {
+
+		DSDocument obj[] = null;
+		if (isNoLimit)
+			obj = docNoLimit(queryExp, collectionId, session);
+		else
+			obj = docLimit(queryExp, collectionId, session);
+
+		return obj;
+	}
+
+	private boolean getDocListIsOverLimit() {
+		return docListIsOverLimit;
+	}
+
+	private DSDocument[] docLimit(DSQueryExp queryExp, String collectionId, DSSession session) {
+
+		DSDocument obj[] = null;
+		int docTotal = limit;
+		DSSelectSet selectSet = null;
+		DSCollectionScope collection = getCollectionID(collectionId);
+
+		String[] scopes = { DSDocument.classname };// search in document class only
+
+		DSSortSpec[] sorting = { new DSSortSpec("title", DSSortSpec.DESCENDING) }; // --- null for no
+		// sorting
+
+		DSQuery query = new DSQuery(queryExp, selectSet, collection, scopes, sorting, limit); // --- construct
+		// query
+
+		// temporary
+//		if (isFolderThatNeedToBeExcluded(collectionId))
+//			query = new DSQuery(queryExp, selectSet, collection, scopes, sorting);
+
+		log.debug(query.toString());
+
+		DSResultIterator ri = null;
+
+		DSSearchResultSet resultSet;
+		try {
+			resultSet = session.search(query);
+			ri = resultSet.iterator();
+
+			log.debug(">>search in " + collectionId);
+
+			if (ri.getTotalCount() > limit) {
+				docListIsOverLimit = true;
+			} else {
+				docTotal = ri.getTotalCount();
+				docListIsOverLimit = false;
+			}
+
+			// temporary
+//			if (isFolderThatNeedToBeExcluded(collectionId))
+//				docTotal = ri.getTotalCount();
+
+			// NOTE : For doc with filter date, docListIsOverLimit is not its final value
+
+		} catch (Exception e) {
+			log.error("Error in getDocuments with error " + e, e);
+		}
+		DSResultItem result = null;
+
+		obj = new DSDocument[docTotal];
+
+		int k = 0;
+
+		if (ri.getTotalCount() == 0) {
+			log.debug("No match found");
+
+		} else {
+
+			int count = 1;
+			int countAll = 0;
+
+			log.debug("Match found : ");
+			try {
+				while (ri.hasNext()) {
+
+					result = ri.nextObject();
+					// DSUserImpl doc2 = (DSUserImpl) result.getObject();
+					DSDocument doc = (DSDocument) result.getObject();
+
+					// Only insert if doc's attributes are not null.
+					if (doc.getHandle() != null && doc.getTitle() != null && doc.getCreateDate() != null
+							&& doc.getOriginalFileName() != null && doc.getContentType() != null) {
+
+						obj[k] = doc;
+						k++;
+						count++;
+
+						log.debug(">>doc: " + count + " title: " + doc.getTitle() + " handle: "
+								+ doc.getHandle().toLongString() + " contentType: " + doc.getContentType()
+								+ " createdDT: " + doc.getCreateDate() + " original file name : "
+								+ doc.getOriginalFileName());
+					}
+
+					countAll++;
+
+					int totalDiscarded = countAll - k;
+					if (totalDiscarded > 0)
+						log.info(">>Total discarded doc : " + String.valueOf(totalDiscarded));
+
+				}
+			} catch (Exception e) {
+				log.error("error occured during getDocuments with error " + e, e);
+			}
+
+		}
+		return obj;
+	}
+
+//	private boolean isFolderThatNeedToBeExcluded(String collectionId) {
+//
+//		boolean res = false;
+//
+//		List<String> excludedCollectionIdList = Arrays.asList("collection-316", "collection-105");
+//
+//		if (collectionId != null && excludedCollectionIdList.contains(collectionId.toLowerCase()))
+//			res = true;
+//
+//		return res;
+//	}
+
+	private DSDocument[] docNoLimit(DSQueryExp queryExp, String collectionId, DSSession session) {
+
+		DSDocument obj[] = null;
+		DSSelectSet selectSet = null;
+		DSCollectionScope collection = getCollectionID(collectionId);
+
+		String[] scopes = { DSDocument.classname };// search in document class only
+
+		DSSortSpec[] sorting = { new DSSortSpec("title", DSSortSpec.DESCENDING) }; // --- null for no
+																					// sorting
+		DSQuery query = new DSQuery(queryExp, selectSet, collection, scopes, sorting); // --- construct
+																						// query
+		log.debug(query.toString());
+
+		DSResultIterator ri = null;
+		DSSearchResultSet resultSet;
+
+		try {
+			log.debug(">>search in " + collectionId);
+			resultSet = session.search(query);
+			ri = resultSet.iterator();
+
+		} catch (Exception e) {
+			log.error("Error in getDocuments with error " + e, e);
+		}
+		DSResultItem result = null;
+
+		obj = new DSDocument[ri.getTotalCount()];
+
+		int k = 0;
+
+		if (ri.getTotalCount() == 0) {
+			log.debug("No match found");
+
+		} else {
+
+			int count = 1;
+			int countAll = 0;
+
+			log.debug("Match found : ");
+			try {
+				while (ri.hasNext()) {
+
+					result = ri.nextObject();
+					DSDocument doc = (DSDocument) result.getObject();
+
+					// Only insert if doc's attributes are not null.
+					if (doc.getHandle() != null && doc.getTitle() != null && doc.getCreateDate() != null
+							&& doc.getOriginalFileName() != null && doc.getContentType() != null) {
+
+						obj[k] = doc;
+						k++;
+						count++;
+
+						log.debug(">>doc: " + count + " title: " + doc.getTitle() + " handle: "
+								+ doc.getHandle().toLongString() + " contentType: " + doc.getContentType()
+								+ " createdDT: " + doc.getCreateDate() + " original file name : "
+								+ doc.getOriginalFileName());
+					}
+
+					countAll++;
+
+					int totalDiscarded = countAll - k;
+					if (totalDiscarded > 0)
+						log.info(">>Total discarded doc : " + String.valueOf(totalDiscarded));
+
+				}
+			} catch (Exception e) {
+				log.error("Error occured during getDocuments with error " + e, e);
+			}
+
+		}
+		return obj;
+	}
+
+	private DSQueryExp getQry(String word, String prop, String selector, String operator) {
+		DSQueryExp ds = null;
+
+		if (selector == null)
+
+			log.warn("Selector can't be null");
+
+		else if (selector.equals(CONTAINS)) {
+
+			if (prop == null)
+				ds = DSQuery.contains(word);
+			else
+				ds = DSQuery.contains(prop, word);
+
+		}
+
+		else if (selector.equals(NOT_CONTAINS)) {
+			if (prop == null)
+				ds = DSQuery.not(DSQuery.contains(word));
+			else
+				ds = DSQuery.not(DSQuery.contains(prop, word));
+		} else
+
+			log.warn("Invalid selector");
+
+		return ds;
+
+	}
+
+	public DSQueryExp getCombinitions(String operator, DSQueryExp ds, DSQueryExp ds2) {
+
+		DSQueryExp dsq = null;
+
+		if (operator.equals(AND))
+
+			dsq = DSQuery.and(ds, ds2);
+
+		else if (operator.equals(OR))
+
+			dsq = DSQuery.or(ds, ds2);
+
+		return dsq;
+
+	}
+
+	private DSCollectionScope getCollectionID(String collectionId) {
+
+		DSCollectionScope res = null;
+
+		if (collectionId != null)
+			res = new DSCollectionScope(new DSHandle[] { new DSHandle(collectionId) }, true); // ---
+
+		return res;// let null to search in all collection folder
+	}
+
+	public Document[] search(SearchQueries[] sq, String collectionId, boolean isNoLimit) {
+
+		Document doc[] = null;
+		DSSession session = ss.startSession();
+		SearchQueries obj[] = sq;
+
+		DSDocument[] dsdoc = getDoc(obj, collectionId, session, isNoLimit, false, null, null, null);
+		// dsdoc return null if request has fault
+		// dsdoc return empty array if search result = doc not found
+
+		// only assign to doc object if doc != null
+		if (dsdoc != null) {
+			// still define object as an empty array if dsdoc.length == 0
+			doc = new Document[dsdoc.length];
+
+			int i = 0;
+
+			while (i != dsdoc.length) {
+				try {
+					doc[i] = new Document(dsdoc[i].getHandle().toLongString(), dsdoc[i].getTitle(),
+							dsdoc[i].getContentType(), dsdoc[i].getCreateDate(), dsdoc[i].getOriginalFileName());
+
+				} catch (Exception e) {
+
+					e.printStackTrace();
+					log.error("Error occured in search method in DocumentController class" + e, e);
+				}
+				i++;
+			}
+		}
+
+		ss.endSession(session);
+		return doc;
+
+	}
+
+	public Document[] search(SearchQueries[] sq, String collectionId, String rangeType, int[] dateOne, int[] dateTwo,
+			boolean isNoLimit) {
+
+		Document doc[] = null;
+		DSSession session = ss.startSession();
+		SearchQueries obj[] = sq;
+
+		DSDocument[] dsdoc = getDoc(obj, collectionId, session, isNoLimit, true, rangeType, dateOne, dateTwo);
+
+		// List<Document> list = fbd.getFilterDocs(dsdoc, rangeType, dateOne, dateTwo);
+
+//		if (list != null) {
+//			doc = new Document[list.size()];
+//
+//			int i = 0;
+//
+//			while (i != list.size()) {
+//				doc[i] = new Document(list.get(i).getHandle(), list.get(i).getTitle(), list.get(i).getContentType(),
+//						list.get(i).getCreatedDate(), list.get(i).getOriginalFileName());
+//				i++;
+//			}
+//		}
+//
+//		if (doc.length < limit)
+//			docListIsOverLimit = false;
+
+		if (dsdoc != null) {
+			// still define object as an empty array if dsdoc.length == 0
+			doc = new Document[dsdoc.length];
+
+			int i = 0;
+
+			while (i != dsdoc.length) {
+				try {
+					doc[i] = new Document(dsdoc[i].getHandle().toLongString(), dsdoc[i].getTitle(),
+							dsdoc[i].getContentType(), dsdoc[i].getCreateDate(), dsdoc[i].getOriginalFileName());
+
+				} catch (Exception e) {
+
+					e.printStackTrace();
+					log.error("Error occured in search method in DocumentController class" + e, e);
+				}
+				i++;
+			}
+		}
+
+		ss.endSession(session);
+		return doc;
+
+	}
+
+	private DSQueryExp queryWithDateFilter(DSQueryExp queryExp, String dateRangeType, Date date, Date date2) {
+
+		DSQueryExp res = queryExp;
+
+		switch (dateRangeType) {
+
+		case ON:
+
+			DSQueryExp queryExp1 = DSQuery.eq("Object.create_date", date, DSDateRelExp.DATE_ONLY);
+			res = getCombinitions(AND, queryExp, queryExp1);
+
+			break;
+
+		case AFTER:
+
+			DSQueryExp queryExp2 = DSQuery.ge("Object.create_date", date, DSDateRelExp.DATE_ONLY);
+			res = getCombinitions(AND, queryExp, queryExp2);
+			break;
+
+		case BEFORE:
+
+			DSQueryExp queryExp3 = DSQuery.le("Object.create_date", date, DSDateRelExp.DATE_ONLY);
+			res = getCombinitions(AND, queryExp, queryExp3);
+			break;
+
+		case BETWEEN:
+
+			DSQueryExp queryExp4 = DSQuery.ge("Object.create_date", date, DSDateRelExp.DATE_ONLY);
+			DSQueryExp queryExp5 = DSQuery.le("Object.create_date", date2, DSDateRelExp.DATE_ONLY);
+
+			DSQueryExp queryExp6 = getCombinitions(AND, queryExp4, queryExp5);
+			res = getCombinitions(AND, queryExp, queryExp6);
+
+			break;
+
+		default: // null
+
+			log.warn("Invalid date range : " + dateRangeType);
+
+		}
+
+		return res;
+
+	}
+
+	public TNMsg searchContent(TNMsg tnmsg) {
+		SearchContentRequest sparam = MsgUtil.jsonStringToObj(tnmsg.getBody().getPayload(), SearchContentRequest.class);
+		String collectionId = sparam.getCollectionId();
+		List<String> searchString = sparam.getSearchString();
+
+		SearchQueries[] sqObj = new SearchQueries[searchString.size()];
+
+		for (int i = 0; i < sqObj.length; i++) {
+			sqObj[i] = createSearchQueryByContent(searchString.get(i));
+		}
+		Document[] docs = search(sqObj, collectionId, true);
+
+		SearchRespond sr = new SearchRespond();
+		sr.setDocument(docs);
+		sr.setDocListOverLimit(getDocListIsOverLimit());
+
+		if (getDocListIsOverLimit())
+			log.debug("Return docList are above limit");
+
+		TNMsg result = MsgUtil.genAck(sourceapp, tnmsg);
+		if (docs == null)
+			result.getHeader().setStatus(TNMsg.ST_ERROR);
+		else {
+			result.addBody();
+			result.getBody().setPayload(MsgUtil.objToJSONString(sr));
+		}
+
+		return result;
+	}
+
+	private SearchQueries createSearchQueryByContent(String content) {
+
+		return new SearchQueries(content, SearchService.CONTAINS, null, SearchService.PROPERTY_CONTENT);
+	}
+
+}

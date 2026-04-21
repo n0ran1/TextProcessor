@@ -1,0 +1,26 @@
+package com.tiongnam.coredms.repository;
+
+import java.util.List;
+
+import javax.transaction.Transactional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.tiongnam.coredms.db.ShareDocs;
+
+@Transactional
+public interface ShareDocRepo extends JpaRepository<ShareDocs, Long>{
+	
+	ShareDocs findByFileName(String filename);
+	
+	ShareDocs findByDocid(String docid);
+	
+	List<ShareDocs> findByProfileid(Long profileid);
+	
+	List<ShareDocs> findByProfileidAndActiveFalse(Long profileid);
+	
+	List<ShareDocs> findByProfileidAndActiveTrue(Long profileid);
+	
+	Long deleteByProfileid(Long profileid);
+
+}

@@ -1,0 +1,20 @@
+package com.tiongnam.coredms.entity;
+
+public class SearchRespond {
+	
+	Document[] document;
+	boolean isDocListOverLimit;
+	public Document[] getDocument() {
+		return document;
+	}
+	public void setDocument(Document[] document) {
+		this.document = document;
+	}
+	public boolean isDocListOverLimit() {
+		return isDocListOverLimit;
+	}
+	public void setDocListOverLimit(boolean isDocListOverlimit) {
+		this.isDocListOverLimit = isDocListOverlimit;
+	}
+
+}

@@ -1,0 +1,106 @@
+package com.tiongnam.coredms.db;
+
+import java.util.Date;
+
+import javax.persistence.Basic;
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
+import javax.persistence.Temporal;
+import javax.persistence.TemporalType;
+
+@Entity
+public class ScanDirProfile {
+	
+	@Id
+	@GeneratedValue
+	private Long id;
+	
+	@Column(nullable = false, length = 20)
+	private String rootCollection;
+	
+	// ironman@tiongnam.com.my;captainusa@tiongnam.com.my; // use ';' as seperator
+	private String emails;
+	
+	// collection-12;collection-13 use ';' as seperator
+	private String includedCollection;
+	
+	//ms
+	private long expireThreshold;
+	
+	@Basic
+    @Temporal(TemporalType.TIMESTAMP)
+	private Date syncdate;
+	
+	@Basic
+    @Temporal(TemporalType.TIMESTAMP)
+	private Date emaildate;
+	
+	private boolean active;
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public String getRootCollection() {
+		return rootCollection;
+	}
+
+	public void setRootCollection(String rootCollection) {
+		this.rootCollection = rootCollection;
+	}
+
+	public String getEmails() {
+		return emails;
+	}
+
+	public void setEmails(String emails) {
+		this.emails = emails;
+	}
+
+	public String getIncludedCollection() {
+		return includedCollection;
+	}
+
+	public void setIncludedCollection(String includedCollection) {
+		this.includedCollection = includedCollection;
+	}
+
+	public long getExpireThreshold() {
+		return expireThreshold;
+	}
+
+	public void setExpireThreshold(long expireThreshold) {
+		this.expireThreshold = expireThreshold;
+	}
+
+	public Date getSyncdate() {
+		return syncdate;
+	}
+
+	public void setSyncdate(Date syncdate) {
+		this.syncdate = syncdate;
+	}
+
+	public Date getEmaildate() {
+		return emaildate;
+	}
+
+	public void setEmaildate(Date emaildate) {
+		this.emaildate = emaildate;
+	}
+
+	public boolean isActive() {
+		return active;
+	}
+
+	public void setActive(boolean active) {
+		this.active = active;
+	}
+
+}

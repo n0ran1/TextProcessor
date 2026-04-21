@@ -1,0 +1,44 @@
+package com.tiongnam.coredms.controller;
+
+import org.keycloak.adapters.springsecurity.token.KeycloakAuthenticationToken;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.tiongnam.coredms.service.GetCollectionIdService;
+import com.tiongnam.msg.TNMsg;
+import com.tiongnam.msg.util.MsgUtil;
+import com.tiongnam.tn_common.exceptionhandler.TNException;
+import com.tiongnam.tnlogger.Logable;
+
+@RestController
+@CrossOrigin
+public class GetCollectionIdByDocHandle {
+
+	@Autowired
+	GetCollectionIdService gc;
+
+	@Value("${spring.application.name}")
+	private String sourceapp;
+
+	@Logable			
+	@RequestMapping(value = "/getCollectionIdByDocHandle", method = RequestMethod.POST)
+	public @ResponseBody TNMsg getCollectionIdByDocHandle(@RequestBody TNMsg tnmsg,
+			KeycloakAuthenticationToken authToken) throws TNException {
+
+		TNMsg tn = null;
+		String res = gc.getCollectionId(tnmsg);
+		tn = MsgUtil.genAck(sourceapp, tnmsg);
+		tn.addBody();
+		tn.getBody().setPayload(res);
+
+		return tn;
+
+	}
+
+}

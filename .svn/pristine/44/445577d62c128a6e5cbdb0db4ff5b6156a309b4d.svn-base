@@ -1,0 +1,218 @@
+package com.tiongnam.coredms.db;
+
+import java.util.Date;
+
+import javax.persistence.Basic;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
+import javax.persistence.Index;
+import javax.persistence.Table;
+
+import com.tiongnam.coredms.db.auditable.Auditable;
+
+@Entity
+@Table(indexes = 
+	{ @Index(name = "idx_dono", columnList = "doNo", unique = false),
+	  @Index(name = "idx_docid", columnList = "docushareDocumentId", unique = true)})
+public class PodScanned extends Auditable<String>{
+	
+	@Id
+	@GeneratedValue
+	private Long id;
+	
+	private Long doId;
+	
+	@Basic
+	private String doNo;
+	
+	@Basic
+	private String customerDoNo;
+	
+	@Basic
+	private String invoiceNo;
+	
+	@Basic
+	private String customerCode;
+	
+	@Basic
+	private String projectCode;
+	
+	@Basic
+	private String docushareDocumentId;
+	
+	@Basic
+	private String docushareTitle;
+	
+	@Basic
+	private String docushareCollectionId;
+	
+	@Basic
+	private String warehouseCode;
+	
+	@Basic
+	private String poNo;
+	
+	@Basic
+	private String consignor;
+	
+	@Basic
+	private String consignee;
+	
+	@Basic
+	private String status;
+	
+	@Basic
+	private Date uploadDate;
+	
+	@Basic
+	private String modifiedDate;
+	
+	@Basic
+	private String fileName;
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public Long getDoId() {
+		return doId;
+	}
+
+	public void setDoId(Long doId) {
+		this.doId = doId;
+	}
+
+	public String getDoNo() {
+		return doNo;
+	}
+
+	public void setDoNo(String doNo) {
+		this.doNo = doNo;
+	}
+
+	public String getCustomerDoNo() {
+		return customerDoNo;
+	}
+
+	public void setCustomerDoNo(String customerDoNo) {
+		this.customerDoNo = customerDoNo;
+	}
+
+	public String getInvoiceNo() {
+		return invoiceNo;
+	}
+
+	public void setInvoiceNo(String invoiceNo) {
+		this.invoiceNo = invoiceNo;
+	}
+
+	public String getCustomerCode() {
+		return customerCode;
+	}
+
+	public void setCustomerCode(String customerCode) {
+		this.customerCode = customerCode;
+	}
+
+	public String getProjectCode() {
+		return projectCode;
+	}
+
+	public void setProjectCode(String projectCode) {
+		this.projectCode = projectCode;
+	}
+
+	public String getDocushareDocumentId() {
+		return docushareDocumentId;
+	}
+
+	public void setDocushareDocumentId(String docushareDocumentId) {
+		this.docushareDocumentId = docushareDocumentId;
+	}
+
+	public String getDocushareTitle() {
+		return docushareTitle;
+	}
+
+	public void setDocushareTitle(String docushareTitle) {
+		this.docushareTitle = docushareTitle;
+	}
+
+	public String getDocushareCollectionId() {
+		return docushareCollectionId;
+	}
+
+	public void setDocushareCollectionId(String docushareCollectionId) {
+		this.docushareCollectionId = docushareCollectionId;
+	}
+
+	public String getWarehouseCode() {
+		return warehouseCode;
+	}
+
+	public void setWarehouseCode(String warehouseCode) {
+		this.warehouseCode = warehouseCode;
+	}
+
+	public String getPoNo() {
+		return poNo;
+	}
+
+	public void setPoNo(String poNo) {
+		this.poNo = poNo;
+	}
+
+	public String getConsignor() {
+		return consignor;
+	}
+
+	public void setConsignor(String consignor) {
+		this.consignor = consignor;
+	}
+
+	public String getConsignee() {
+		return consignee;
+	}
+
+	public void setConsignee(String consignee) {
+		this.consignee = consignee;
+	}
+
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
+	} 
+
+	public Date getUploadDate() {
+		return uploadDate;
+	}
+
+	public void setUploadDate(Date uploadDate) {
+		this.uploadDate = uploadDate;
+	}
+
+	public String getModifiedDate() {
+		return modifiedDate;
+	}
+
+	public void setModifiedDate(String modifiedDate) {
+		this.modifiedDate = modifiedDate;
+	}
+
+	public String getFileName() {
+		return fileName;
+	}
+
+	public void setFileName(String fileName) {
+		this.fileName = fileName;
+	}
+	
+}

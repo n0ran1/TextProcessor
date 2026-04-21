@@ -1,0 +1,203 @@
+package com.tiongnam.coredms.scheduler;
+
+import java.text.DateFormat;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
+import com.tiongnam.coredms.db.DocumentCollection;
+import com.tiongnam.coredms.db.PodScanned;
+import com.tiongnam.coredms.entity.Document;
+import com.tiongnam.coredms.entity.SearchQueries;
+import com.tiongnam.coredms.entity.TeaDocument;
+import com.tiongnam.coredms.repository.DocumentCollectionRepo;
+import com.tiongnam.coredms.repository.PodScannedRepo;
+import com.tiongnam.coredms.service.SearchService;
+import com.tiongnam.msg.TNMsg;
+import com.tiongnam.msg.util.MsgUtil;
+import com.tiongnam.servicecatalog.catalog.ServiceEndpoint;
+import com.tiongnam.tn_common.rest.RestTemplateWrapper;
+import com.tiongnam.tn_common.util.KCUtil;
+
+@Service
+public class PodScheduler {
+
+	@Value("${spring.application.name}")
+	private String sourceapp;
+
+	@PersistenceContext
+	private EntityManager entityManager;
+
+	@Autowired
+	private SearchService docushare;
+
+	@Autowired
+	private DocumentCollectionRepo docushareProperties;
+
+	@Autowired
+	private PodScannedRepo scanRepo;
+
+	@Autowired
+	private RestTemplateWrapper restTemplate;
+
+	@Autowired
+	private KCUtil kcutil;
+
+	@Autowired
+	private ServiceEndpoint se;
+
+	private Logger logger = LoggerFactory.getLogger(getClass());
+
+	private static final long DAY_IN_MS = 1000 * 60 * 60 * 24;
+
+	public List<Document> getDocumentFromDocushare() {
+
+		List<DocumentCollection> docCollection = docushareProperties.findAll();
+		SearchQueries[] sq = createSearchQuery();
+		List<Document> docList = new ArrayList<>();
+		for (DocumentCollection prop : docCollection) {
+			prop.getCollectionHandle();
+			Document[] documents = docushare.search(sq, prop.getCollectionHandle(), true);
+			validateDocument(documents, docList, prop);
+		}
+		return docList;
+
+	}
+
+	@Scheduled(fixedRateString = "${schedule.daily:300000}", initialDelay = 1000 * 10) // 5 minutes
+	public List<Document> searchFileForToday() {
+		List<Document> docList = new ArrayList<>();
+		try {
+			int[] todayArray = getTodaysArray(); // [day,month,year]
+			List<DocumentCollection> docCollection = docushareProperties.findAll();
+			SearchQueries[] sq = createSearchQuery();
+			for (DocumentCollection prop : docCollection) {
+				prop.getCollectionHandle();
+				Document[] documents = docushare.search(sq, prop.getCollectionHandle(), "isBetween", todayArray,
+						todayArray, true);
+				validateDocument(documents, docList, prop);
+			}
+		} catch (Exception e) {
+			logger.error("Failed to run daily schedule : {}", e);
+		}
+
+		return docList;
+	}
+
+	@Scheduled(cron = "${schedule.weekly:0 0 23 * * SAT}") // Every saturday 11.00 P.M.
+	public List<Document> searchFileForEveryWeek() {
+		List<Document> docList = new ArrayList<>();
+		logger.info("Run TNET weekly schedule");
+		try {
+			Date fromDate = new Date(System.currentTimeMillis() - (8 * DAY_IN_MS));
+			int[] todayArray = getTodaysArray(); // [day,month,year]
+			int[] fromDateArray = getDateArray(fromDate);
+			List<DocumentCollection> docCollection = docushareProperties.findAll();
+			SearchQueries[] sq = createSearchQuery();
+
+			for (DocumentCollection prop : docCollection) {
+				prop.getCollectionHandle();
+				Document[] documents = docushare.search(sq, prop.getCollectionHandle(), "isBetween", fromDateArray,
+						todayArray, true);
+				validateDocument(documents, docList, prop);
+			}
+		} catch (Exception e) {
+			logger.error("Failed to run weekly schedule {}", e);
+		}
+		return docList;
+	}
+
+	private int[] getTodaysArray() {
+		int[] todayArray = new int[3];
+		Date today = new Date();
+		DateFormat dateFormat = new SimpleDateFormat("dd-MM-yyyy");
+		String strDate = dateFormat.format(today);
+		logger.debug("Today's date : {}", strDate);
+		String[] todayString = strDate.split("-");
+		todayArray[0] = Integer.parseInt(todayString[0]);
+		todayArray[1] = Integer.parseInt(todayString[1]);
+		todayArray[2] = Integer.parseInt(todayString[2]);
+		return todayArray;
+	}
+
+	private int[] getDateArray(Date date) {
+		int[] todayArray = new int[3];
+		DateFormat dateFormat = new SimpleDateFormat("dd-MM-yyyy");
+		String strDate = dateFormat.format(date);
+		logger.debug("Today's date : {}", strDate);
+		String[] todayString = strDate.split("-");
+		todayArray[0] = Integer.parseInt(todayString[0]);
+		todayArray[1] = Integer.parseInt(todayString[1]);
+		todayArray[2] = Integer.parseInt(todayString[2]);
+		return todayArray;
+	}
+
+	private ArrayList<Document> removeDuplicate(Document[] documents) {
+		HashMap<String, Document> map = new HashMap<>();
+		for (Document doc : documents) {
+			map.put(doc.getTitle(), doc);
+		}
+		Collection<Document> values = map.values();
+		return new ArrayList<>(values);
+	}
+
+	private void validateDocument(Document[] documents, List<Document> docList, DocumentCollection prop) {
+		List<TeaDocument> teaDocList = new ArrayList<>();
+		for (Document doc : removeDuplicate(documents)) {
+			docList.add(doc);
+			List<PodScanned> podList = scanRepo.findByDoNo(doc.getTitle());
+			if (podList.isEmpty()) {
+				if (doc.getTitle().contains("Failed Template")) {
+					logger.error("Found {} for branch {}", doc.getTitle(), prop.getCollectionName());
+					// TODO : Throw notification to tnetsupport@tiongnam.com.my to alert branches
+				} else {
+					teaDocList.add(new TeaDocument(doc, prop));
+				}
+			} else {
+				PodScanned podScanned = scanRepo.findByDocushareDocumentId(doc.getHandle());
+				if (podScanned == null) {
+					logger.debug("Duplicate POD scan found {}", podList.get(0).getDoNo());
+					podScanned = podList.get(0);
+					this.entityManager.detach(podScanned);
+					podScanned.setId(null);
+					podScanned.setDocushareDocumentId(doc.getHandle());
+					scanRepo.save(podScanned);
+				}
+			}
+		}
+		getDeliveryOrderInformation(teaDocList);
+	}
+
+	private void getDeliveryOrderInformation(List<TeaDocument> teaDocList) {
+		String tokenString = kcutil.getAccessTokenString();
+		TNMsg tnMsg = MsgUtil.genRequest(sourceapp, null, false);
+		List<PodScanned> newPodList = restTemplate.requestOtherServiceHelpReturnList(
+				se.getOrder().getDeliveryOrderInformation(), teaDocList, tnMsg, tokenString, PodScanned.class);
+		scanRepo.save(newPodList);
+	}
+
+	private SearchQueries[] createSearchQuery() {
+		SearchQueries sq = new SearchQueries();
+		sq.setSelector("contains");
+		sq.setOperator(null);
+		sq.setWord(null);
+		sq.setProperty("title");
+		SearchQueries[] list = new SearchQueries[1];
+		list[0] = sq;
+		return list;
+	}
+
+}

@@ -1,0 +1,48 @@
+package com.tiongnam.coredms.controller;
+
+import org.keycloak.adapters.springsecurity.token.KeycloakAuthenticationToken;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.tiongnam.coredms.service.PodScannedService;
+import com.tiongnam.msg.TNMsg;
+import com.tiongnam.msg.util.MsgUtil;
+import com.tiongnam.tn_common.exceptionhandler.TNException;
+import com.tiongnam.tnlogger.Logable;
+
+@RestController
+@CrossOrigin
+@RequestMapping("/podScanned")
+public class PodScannedController {
+
+	@Autowired
+	PodScannedService podScannedService;
+
+	@Value("${spring.application.name}")
+	private String sourceapp;
+
+	Logger log = LoggerFactory.getLogger(this.getClass());
+
+	@Logable
+	@RequestMapping(value = "/getListByCustomerCodeAndDate", method = RequestMethod.POST)
+	public @ResponseBody TNMsg getListByCustomerCodeAndDate(@RequestBody TNMsg tnMsg,
+			KeycloakAuthenticationToken authToken) throws TNException {
+		return MsgUtil.genAck(sourceapp, tnMsg, podScannedService.getListByCustomerCodeAndDate(tnMsg));
+	}
+
+	@Logable
+	@RequestMapping(value = "/filterList", method = RequestMethod.POST)
+	public @ResponseBody TNMsg filterList(@RequestBody TNMsg tnMsg, KeycloakAuthenticationToken authToken)
+			throws TNException {
+		return MsgUtil.genAck(sourceapp, tnMsg, podScannedService.filterList(tnMsg));
+	}
+
+}

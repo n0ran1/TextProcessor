@@ -1,0 +1,35 @@
+package com.tiongnam.coredms.entity;
+
+import java.util.List;
+
+public class SearchRequest {
+
+	String collectionId;
+	List<SearchQueries> searchQueries;
+	DateFilter df;
+
+	public DateFilter getDf() {
+		return df;
+	}
+
+	public void setFd(DateFilter df) {
+		this.df = df;
+	}
+
+	public String getCollectionId() {
+		return collectionId;
+	}
+
+	public void setCollectionId(String collectionId) {
+		this.collectionId = collectionId;
+	}
+
+	public List<SearchQueries> getSearchQueries() {
+		return searchQueries;
+	}
+
+	public void setSearchQueries(List<SearchQueries> searchQueries) {
+		this.searchQueries = searchQueries;
+	}
+
+}

@@ -1,0 +1,54 @@
+package com.tiongnam.coredms.db;
+
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
+
+@Entity
+public class DocumentCollection {
+	
+	@Id
+	@GeneratedValue
+	private Long id;
+	
+	private String collectionHandle;
+	
+	private String collectionName;
+	
+	private String warehouseCode;
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public String getCollectionHandle() {
+		return collectionHandle;
+	}
+
+	public void setCollectionHandle(String collectionHandle) {
+		this.collectionHandle = collectionHandle;
+	}
+
+	public String getCollectionName() {
+		return collectionName;
+	}
+
+	public void setCollectionName(String collectionName) {
+		this.collectionName = collectionName;
+	}
+
+	public String getWarehouseCode() {
+		return warehouseCode;
+	}
+
+	public void setWarehouseCode(String warehouseCode) {
+		this.warehouseCode = warehouseCode;
+	}
+	
+	
+
+}
